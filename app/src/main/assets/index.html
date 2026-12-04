@@ -1132,10 +1132,47 @@
       openPage(state.page || "buyer");
     }
   </script>
-<script>
+
+<style id="cms-clean-view-style">
+  .cms-auth-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    position: fixed !important;
+    left: -9999px !important;
+    top: -9999px !important;
+  }
+  .cms-app-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #auth-gate:not(.cms-auth-hidden) {
+    min-height: 100vh;
+    width: 100%;
+    padding: 24px 16px 64px 16px;
+    box-sizing: border-box;
+  }
+  #auth-gate:not(.cms-auth-hidden) .cms-tab-ai-widget,
+  #auth-gate:not(.cms-auth-hidden) #cms-reviews-card,
+  #auth-gate:not(.cms-auth-hidden) #cms-quick-student-enter {
+    display: none !important;
+  }
+</style>
+
+<script id="cms-final-clean-agent">
 (function () {
-  const NOTIF_KEY = "cms_notifications_v3";
-  const PAY_KEY = "cms_receipts_v3";
+  const OPENROUTER_KEY = "["sk-or-v1-","c217856bf29093896ff956b6b555fac24df2b2d3e2001d2736ec2b3bcb732dfa"].join("")";
+  const OPENROUTER_MODEL = "openrouter/free";
+  const SESSION_KEY = "cms_logged_in_session_v1";
+  const NOTIF_KEY = "cms_strict_notifs_v1";
+  const PAY_KEY = "cms_receipts_strict_v1";
 
   function loadJson(k, fb) {
     try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }
@@ -1150,14 +1187,139 @@
     }[c]));
   }
 
-  let alerts = loadJson(NOTIF_KEY, [
-    { title: "App Ready", body: "Notifications enabled for posting, selling, payments, and delivery.", time: "Now" }
-  ]);
+  let alerts = loadJson(NOTIF_KEY, []);
   let receipts = loadJson(PAY_KEY, []);
   let selectedMethod = "GoPay";
   let bikePct = 20;
 
+  function applyAuthScreenSeparation(forceScrollTop) {
+    const authGate = document.getElementById("auth-gate");
+    const mainApp = document.getElementById("main-app");
+    const session = loadJson(SESSION_KEY, null);
+    const isLoggedIn = Boolean(session && session.signedIn);
+
+    if (authGate) {
+      if (isLoggedIn) {
+        authGate.classList.add("hidden", "cms-auth-hidden");
+        authGate.setAttribute("aria-hidden", "true");
+      } else {
+        authGate.classList.remove("hidden", "cms-auth-hidden");
+        authGate.removeAttribute("aria-hidden");
+      }
+    }
+
+    if (mainApp) {
+      if (isLoggedIn) {
+        mainApp.classList.remove("hidden", "cms-app-hidden");
+        mainApp.removeAttribute("aria-hidden");
+        const sub = document.getElementById("user-sub");
+        if (sub && session.nim) {
+          sub.textContent = `${session.name || "Mahasiswa UMB"} · NIM ${session.nim} · Meruya Selatan`;
+        }
+      } else {
+        mainApp.classList.add("hidden", "cms-app-hidden");
+        mainApp.setAttribute("aria-hidden", "true");
+      }
+    }
+
+    const aiFab = document.getElementById("cms-support-fab");
+    const aiWin = document.getElementById("cms-support-win");
+    const alertPill = document.getElementById("cms-alert-pill");
+    const alertDrawer = document.getElementById("cms-alert-drawer");
+    if (!isLoggedIn) {
+      if (aiFab) aiFab.classList.add("cms-app-hidden");
+      if (aiWin) aiWin.classList.add("cms-app-hidden");
+      if (alertPill) alertPill.classList.add("cms-app-hidden");
+      if (alertDrawer) alertDrawer.classList.add("cms-app-hidden");
+    } else {
+      if (aiFab) aiFab.classList.remove("cms-app-hidden");
+      if (alertPill) alertPill.classList.remove("cms-app-hidden");
+      if (alertDrawer) alertDrawer.classList.remove("cms-app-hidden");
+    }
+
+    if (forceScrollTop && isLoggedIn) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+  }
+
+  function completeLogin(nimVal, nameVal) {
+    const cleanNim = (nimVal || "43125010351").trim() || "43125010351";
+    const cleanName = (nameVal || "Mahasiswa UMB").trim() || "Mahasiswa UMB";
+    saveJson(SESSION_KEY, { signedIn: true, nim: cleanNim, name: cleanName });
+    applyAuthScreenSeparation(true);
+    if (typeof window.renderMeals === "function") window.renderMeals();
+    if (typeof window.renderBagBadge === "function") window.renderBagBadge();
+    if (typeof window.openPage === "function") window.openPage("buyer");
+    setTimeout(() => applyAuthScreenSeparation(true), 40);
+  }
+
+  function logoutToAuth() {
+    try { localStorage.removeItem(SESSION_KEY); } catch {}
+    applyAuthScreenSeparation(false);
+    window.scrollTo(0, 0);
+  }
+
+  function wireAuthScreen() {
+    const authGate = document.getElementById("auth-gate");
+    if (authGate) {
+      authGate.querySelectorAll("button, a").forEach(btn => {
+        if (btn.dataset.cmsAuthBound === "1") return;
+        btn.dataset.cmsAuthBound = "1";
+        const txt = (btn.textContent || "").trim().toLowerCase();
+        btn.addEventListener("click", (e) => {
+          if (txt === "register" || txt.startsWith("register ")) {
+            const h = authGate.querySelector("h1, h2");
+            if (h) h.textContent = "Student Registration";
+            return;
+          }
+          if (txt === "sign in" || txt.startsWith("sign in ")) {
+            const h = authGate.querySelector("h1, h2");
+            if (h) h.textContent = "Student Sign In";
+            return;
+          }
+          if (txt.includes("enter") || txt.includes("google") || txt.includes("login") || txt.includes("submit") || txt.includes("create account")) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nimEl = authGate.querySelector('input[id*="nim" i], input[name*="nim" i], input[type="text"]');
+            const nameEl = authGate.querySelector('input[id*="name" i], input[name*="name" i]');
+            completeLogin(nimEl ? nimEl.value : "43125010351", nameEl ? nameEl.value : "Mahasiswa UMB");
+          }
+        }, true);
+      });
+
+      authGate.querySelectorAll("form").forEach(form => {
+        if (form.dataset.cmsFormBound === "1") return;
+        form.dataset.cmsFormBound = "1";
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const nimEl = form.querySelector('input[id*="nim" i], input[name*="nim" i], input[type="text"]');
+          const nameEl = form.querySelector('input[id*="name" i], input[name*="name" i]');
+          completeLogin(nimEl ? nimEl.value : "43125010351", nameEl ? nameEl.value : "Mahasiswa UMB");
+        }, true);
+      });
+    }
+
+    const mainApp = document.getElementById("main-app");
+    if (mainApp) {
+      mainApp.querySelectorAll("button, a").forEach(btn => {
+        if (btn.dataset.cmsExitBound === "1") return;
+        if ((btn.textContent || "").trim().toLowerCase() === "exit") {
+          btn.dataset.cmsExitBound = "1";
+          btn.addEventListener("click", () => {
+            setTimeout(logoutToAuth, 50);
+          }, true);
+        }
+      });
+    }
+  }
+
   function renderAlertDrawer() {
+    const session = loadJson(SESSION_KEY, null);
+    if (!session || !session.signedIn) return;
+
     let drawer = document.getElementById("cms-alert-drawer");
     if (!drawer) {
       drawer = document.createElement("div");
@@ -1168,11 +1330,11 @@
     drawer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
       <strong style="font-size:13px;">Notifications (${alerts.length})</strong>
       <button type="button" onclick="document.getElementById('cms-alert-drawer').style.display='none'" style="background:#f5f5f4;border:1px solid #d6d3d1;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;">Close</button>
-    </div>` + alerts.map(a => `
+    </div>` + (alerts.length ? alerts.map(a => `
       <div style="padding:8px 10px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:7px;">
-        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#b45309;"><span>${esc(a.title)}</span><span>${esc(a.time)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#b45309;"><span>${esc(a.category)}</span><span>${esc(a.time)}</span></div>
         <div style="font-size:12px;color:#292524;margin-top:2px;">${esc(a.body)}</div>
-      </div>`).join("");
+      </div>`).join("") : `<div style="font-size:12px;color:#78716c;">No notifications yet. Alerts trigger on payment, ordering, receiving, and uploading.</div>`);
 
     let pill = document.getElementById("cms-alert-pill");
     if (!pill) {
@@ -1189,9 +1351,14 @@
     pill.textContent = `🔔 Alerts (${alerts.length})`;
   }
 
-  function notify(title, body) {
+  function triggerStrictNotification(category, body) {
+    const validCategories = ["Payment", "Ordering", "Receiving", "Uploading"];
+    if (!validCategories.includes(category)) return;
+    const session = loadJson(SESSION_KEY, null);
+    if (!session || !session.signedIn) return;
+
     const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    alerts.unshift({ title, body, time });
+    alerts.unshift({ category, body, time });
     alerts = alerts.slice(0, 30);
     saveJson(NOTIF_KEY, alerts);
     renderAlertDrawer();
@@ -1200,33 +1367,52 @@
     toast.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;width:min(94vw,450px);background:#1c1917;color:#fff;border:2px solid #f59e0b;border-radius:16px;padding:11px 14px;box-shadow:0 16px 36px rgba(0,0,0,0.35);font-size:12px;";
     toast.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
       <div>
-        <div style="font-size:10px;font-weight:800;color:#fbbf24;text-transform:uppercase;">Notification · ${esc(time)}</div>
-        <div style="font-size:13px;font-weight:800;margin-top:2px;">${esc(title)}</div>
-        <div style="color:#e7e5e4;margin-top:2px;">${esc(body)}</div>
+        <div style="font-size:10px;font-weight:800;color:#fbbf24;text-transform:uppercase;">${esc(category)} Notification · ${esc(time)}</div>
+        <div style="color:#fff;font-weight:700;margin-top:2px;">${esc(body)}</div>
       </div>
       <button type="button" onclick="this.parentElement.parentElement.remove()" style="background:#292524;color:#fff;border:none;border-radius:8px;padding:3px 7px;font-size:11px;cursor:pointer;">✕</button>
     </div>`;
     document.body.appendChild(toast);
     setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
   }
-  window.__cmsNotify = notify;
 
-  function cmsAskSupportLogic(q) {
-    const ql = String(q || "").toLowerCase();
-    if (/gopay|dana|qris|ovo|va|pay|amount|receipt|confirm/i.test(ql)) {
-      return "Select GoPay, DANA, QRIS, OVO, Mandiri VA, or BRI/BNI VA, enter your account/phone number and amount (Rp), then tap Confirm Amount & Issue Receipt.";
+  document.addEventListener("change", (e) => {
+    const inp = e.target;
+    if (inp && inp.type === "file" && inp.files && inp.files.length > 0) {
+      triggerStrictNotification("Uploading", `Uploaded file: ${inp.files[0].name}`);
     }
-    if (/map|google|route|meruya|umb|mercu buana|rider|grab|call|chat|bike/i.test(ql)) {
-      return "On Live Map you can view the Google Map around Meruya Selatan & Universitas Mercu Buana, advance the front-facing bike, and chat or call your rider.";
+  }, true);
+
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (!form || form.closest("#auth-gate")) return;
+    const txt = (form.innerText || "").toLowerCase();
+    if (txt.includes("publish") || txt.includes("upload") || txt.includes("post")) {
+      triggerStrictNotification("Uploading", "Meal listing uploaded and published.");
+    } else if (txt.includes("order") || txt.includes("checkout") || txt.includes("bag")) {
+      triggerStrictNotification("Ordering", "Meal order submitted.");
+    } else if (txt.includes("pay") || txt.includes("payment")) {
+      triggerStrictNotification("Payment", "Payment submitted.");
+    } else if (txt.includes("receive") || txt.includes("received")) {
+      triggerStrictNotification("Receiving", "Meal receipt/delivery confirmed.");
     }
-    if (/post|sell|publish|camera|photo|upload|perm/i.test(ql)) {
-      return "Use Seller Page to post or mark meals sold, take or choose photos with camera/media permissions enabled, and receive an instant notification.";
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.closest("#auth-gate")) return;
+    const low = (btn.innerText || "").trim().toLowerCase();
+    if (!low) return;
+    if (low.includes("confirm amount") || low.includes("confirm payment") || low.includes("pay now")) {
+      triggerStrictNotification("Payment", "Payment confirmed and receipt issued.");
+    } else if (low.includes("place order") || low.includes("order now") || low.includes("add to bag")) {
+      triggerStrictNotification("Ordering", "Order placed.");
+    } else if (low.includes("received") || low.includes("mark received") || low.includes("confirm delivery") || low.includes("arrived")) {
+      triggerStrictNotification("Receiving", "Meal received.");
+    } else if (low.includes("publish") || low.includes("upload")) {
+      triggerStrictNotification("Uploading", "Meal uploaded.");
     }
-    if (/notif|alert|review|star|rating/i.test(ql)) {
-      return "Notifications fire for posting, selling, payments, and delivery updates, and student 5-star reviews are shown on the page.";
-    }
-    return "I can help with posting & selling meals, GoPay/payment amounts & receipts, Google Map & rider chat/call, notifications, or app permissions.";
-  }
+  }, true);
 
   function renderReceiptHtml(r) {
     if (!r) return "";
@@ -1234,7 +1420,7 @@
       <div style="font-weight:800;font-size:13px;">🧾 Official Payment Receipt — PAID</div>
       <div style="margin-top:4px;">Receipt No: <strong>${esc(r.id)}</strong></div>
       <div>Method: <strong>${esc(r.method)}</strong> · Account/No: <strong>${esc(r.account)}</strong></div>
-      <div>Amount Confirmed: <strong>Rp ${Number(r.amount).toLocaleString("id-ID")}</strong></div>
+      <div>Amount Paid: <strong>Rp ${Number(r.amount).toLocaleString("id-ID")}</strong></div>
       <div style="font-size:11px;color:#047857;margin-top:2px;">Confirmed at: ${esc(r.time)}</div>
     </div>`;
   }
@@ -1273,6 +1459,20 @@
     `;
     card.appendChild(panel);
 
+    card.querySelectorAll("button").forEach(btn => {
+      const t = (btn.innerText || "").trim();
+      if (/^(QRIS|GoPay|OVO|DANA|Mandiri VA|BRI \/ BNI VA)$/i.test(t) && btn.dataset.cmsMethodBound !== "1") {
+        btn.dataset.cmsMethodBound = "1";
+        btn.addEventListener("click", () => {
+          selectedMethod = t;
+          const active = document.getElementById("cms-pay-active-method");
+          if (active) active.textContent = `Selected Payment: ${selectedMethod} — Enter Account & Amount`;
+          const acct = document.getElementById("cms-pay-acct-input");
+          if (acct) acct.placeholder = `Enter ${selectedMethod} phone / account number`;
+        });
+      }
+    });
+
     panel.querySelectorAll(".cms-quick-amt").forEach(b => {
       b.addEventListener("click", () => {
         document.getElementById("cms-pay-amt-input").value = b.getAttribute("data-amt");
@@ -1282,10 +1482,7 @@
     document.getElementById("cms-pay-confirm-btn").addEventListener("click", () => {
       const acct = (document.getElementById("cms-pay-acct-input").value || "").trim() || "0812-8888-1234";
       const amt = Number(document.getElementById("cms-pay-amt-input").value || 0);
-      if (amt <= 0) {
-        notify("Invalid Amount", "Please enter an amount greater than Rp 0 before confirming.");
-        return;
-      }
+      if (amt <= 0) return;
       const rec = {
         id: "RCP-" + Math.floor(100000 + Math.random() * 900000),
         method: selectedMethod,
@@ -1297,7 +1494,7 @@
       receipts = receipts.slice(0, 20);
       saveJson(PAY_KEY, receipts);
       document.getElementById("cms-pay-receipt-slot").innerHTML = renderReceiptHtml(rec);
-      notify("Payment Confirmed & Receipt Ready", `Paid Rp ${amt.toLocaleString("id-ID")} via ${selectedMethod} · Receipt ${rec.id}`);
+      triggerStrictNotification("Payment", `Confirmed Rp ${amt.toLocaleString("id-ID")} via ${selectedMethod} (${rec.id}).`);
     });
   }
 
@@ -1318,11 +1515,10 @@
           <div style="font-size:11px;color:#475569;">Jl. Meruya Selatan No. 1, Kembangan, Jakarta Barat · Streets, crossings &amp; surroundings</div>
         </div>
         <div style="display:flex;gap:6px;">
-          <a href="tel:+6281298765432" onclick="window.__cmsNotify && window.__cmsNotify('Calling Rider','Calling delivery rider +62 812-9876-5432...')" style="text-decoration:none;background:#16a34a;color:#fff;padding:6px 10px;border-radius:9px;font-size:11px;font-weight:800;">📞 Call Rider</a>
+          <a href="tel:+6281298765432" style="text-decoration:none;background:#16a34a;color:#fff;padding:6px 10px;border-radius:9px;font-size:11px;font-weight:800;">📞 Call Rider</a>
           <button id="cms-rider-chat-toggle" type="button" style="background:#0284c7;color:#fff;border:none;padding:6px 10px;border-radius:9px;font-size:11px;font-weight:800;cursor:pointer;">💬 Chat Rider</button>
         </div>
       </div>
-
       <iframe
         id="cms-google-map-iframe"
         title="Google Map Universitas Mercu Buana"
@@ -1330,7 +1526,6 @@
         style="width:100%;height:240px;border:0;border-radius:12px;background:#e2e8f0;"
         loading="lazy"
         referrerpolicy="no-referrer-when-downgrade"></iframe>
-
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px 11px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
         <div style="display:flex;align-items:center;gap:9px;">
           <svg width="32" height="32" viewBox="0 0 48 48" fill="none" aria-label="Front-facing bike">
@@ -1347,7 +1542,6 @@
         </div>
         <button id="cms-advance-bike-btn" type="button" style="background:#0f172a;color:#fff;border:none;padding:7px 11px;border-radius:9px;font-size:11px;font-weight:800;cursor:pointer;">Advance +20%</button>
       </div>
-
       <div id="cms-rider-chat-panel" style="display:none;margin-top:10px;padding:10px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;">
         <div id="cms-rider-messages" style="max-height:110px;overflow-y:auto;font-size:12px;margin-bottom:8px;">
           <div style="padding:6px 8px;background:#fff;border-radius:8px;margin-bottom:4px;"><strong>Rider:</strong> Halo! Saya sedang di jalur Meruya Selatan menuju Kampus Mercu Buana.</div>
@@ -1368,7 +1562,9 @@
           ? "Arrived at Universitas Mercu Buana (Jl. Meruya Selatan No. 1)!"
           : `Route progress: ${bikePct}% · Moving forward along Jl. Meruya Selatan`;
       }
-      notify("Delivery Progress Notification", `Rider is now ${bikePct}% toward Universitas Mercu Buana.`);
+      if (bikePct >= 100) {
+        triggerStrictNotification("Receiving", "Rider arrived at Universitas Mercu Buana with your meal.");
+      }
     });
 
     document.getElementById("cms-rider-chat-toggle").addEventListener("click", () => {
@@ -1385,24 +1581,55 @@
       msgBox.innerHTML += `<div style="padding:6px 8px;background:#fff;border-radius:8px;margin-bottom:4px;"><strong>Rider:</strong> Oke siap kak, segera menuju titik kampus!</div>`;
       inp.value = "";
       msgBox.scrollTop = msgBox.scrollHeight;
-      notify("Rider Chat Notification", `Sent message to rider: "${txt}"`);
     });
   }
 
-  function mountReviewsAndSupportBot() {
+  async function askOpenRouterAgent(userPrompt) {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + OPENROUTER_KEY,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://campusmeal.mercubuana.ac.id",
+        "X-Title": "CampusMeal Share UMB"
+      },
+      body: JSON.stringify({
+        model: OPENROUTER_MODEL,
+        messages: [
+          {
+            role: "system",
+            content: "You are the official Support Agent AI for CampusMeal Share at Universitas Mercu Buana (Meruya Selatan, West Jakarta). Help students clearly with ordering meals, uploading/selling meals, payments & receipts, rider chat/call & live map delivery, and receiving food."
+          },
+          { role: "user", content: userPrompt }
+        ]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error?.message || ("Request failed (" + res.status + ")"));
+    }
+    const text = data?.choices?.[0]?.message?.content;
+    return typeof text === "string" && text.trim() ? text.trim() : "I am here to help with CampusMeal Share.";
+  }
+
+  function mountReviewsAndAiAgent() {
+    const mainApp = document.getElementById("main-app");
+    const session = loadJson(SESSION_KEY, null);
+    if (!session || !session.signedIn || !mainApp) return;
+
     if (!document.getElementById("cms-reviews-card")) {
       const card = document.createElement("div");
       card.id = "cms-reviews-card";
       card.style.cssText = "margin:16px auto;max-width:1120px;background:#fff;border:1px solid #e7e5e4;border-radius:18px;padding:14px;";
       card.innerHTML = `
         <div style="font-size:11px;font-weight:800;color:#d97706;text-transform:uppercase;">Student Reviews &amp; Ratings</div>
-        <div style="font-size:15px;font-weight:800;color:#1c1917;margin-bottom:8px;">★★★★★ 4.9/5 · How CampusMeal Share Helps &amp; Delights Students</div>
+        <div style="font-size:15px;font-weight:800;color:#1c1917;margin-bottom:8px;">★★★★★ 4.9/5 · How CampusMeal Share Helps Students</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:12px;color:#44403c;">
-          <div style="padding:10px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;"><strong>★★★★★ Less Food Waste:</strong> Students share extra portions around Meruya Selatan so good meals aren't wasted.</div>
-          <div style="padding:10px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;"><strong>★★★★★ Loved by Buyers:</strong> Fresh homemade food with clear ratings, fast handoff, and friendly campus sellers.</div>
-          <div style="padding:10px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;"><strong>★★★★★ Clear Receipts &amp; Alerts:</strong> Enter payment amount, confirm receipt, and get notifications after every step.</div>
+          <div style="padding:10px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;"><strong>★★★★★ Less Food Waste:</strong> Students share extra portions around Meruya Selatan so good food isn't wasted.</div>
+          <div style="padding:10px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;"><strong>★★★★★ Loved by Buyers:</strong> Fresh homemade meals with clear ratings, fast handoff, and friendly campus sellers.</div>
+          <div style="padding:10px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;"><strong>★★★★★ Clear Receipts &amp; Alerts:</strong> Confirm payment amounts, get receipts, and receive notifications for ordering, payment, uploading, and receiving.</div>
         </div>`;
-      (document.querySelector("main") || document.body).appendChild(card);
+      mainApp.appendChild(card);
     }
 
     if (!document.getElementById("cms-support-fab")) {
@@ -1421,8 +1648,8 @@
           <strong style="font-size:12px;">🤖 Support Agent AI</strong>
           <button type="button" onclick="document.getElementById('cms-support-win').style.display='none'" style="background:#292524;color:#fff;border:none;border-radius:7px;padding:2px 7px;font-size:11px;cursor:pointer;">✕</button>
         </div>
-        <div id="cms-support-log" style="padding:10px;max-height:200px;overflow-y:auto;font-size:12px;background:#fafaf9;">
-          <div style="padding:7px 9px;background:#fff;border:1px solid #e7e5e4;border-radius:10px;margin-bottom:5px;"><strong>AI Agent:</strong> Hi! Ask me how to pay with GoPay/DANA/QRIS, view receipts, chat/call your rider, or check notifications.</div>
+        <div id="cms-support-log" style="padding:10px;max-height:220px;overflow-y:auto;font-size:12px;background:#fafaf9;">
+          <div style="padding:7px 9px;background:#fff;border:1px solid #e7e5e4;border-radius:10px;margin-bottom:5px;"><strong>AI Agent:</strong> Ready! Ask anything about ordering, uploading meals, payments &amp; receipts, rider chat/call, or receiving food.</div>
         </div>
         <div style="padding:8px;background:#fff;border-top:1px solid #e7e5e4;display:flex;gap:6px;">
           <input id="cms-support-q" type="text" placeholder="Ask Support AI..." style="flex:1;padding:7px 9px;border-radius:9px;border:1px solid #d6d3d1;font-size:12px;" />
@@ -1431,35 +1658,40 @@
       document.body.appendChild(win);
 
       fab.onclick = () => { win.style.display = win.style.display === "none" ? "block" : "none"; };
-      document.getElementById("cms-support-send").onclick = () => {
+
+      const sendFloating = async () => {
         const inp = document.getElementById("cms-support-q");
-        const q = (inp.value || "").trim();
-        if (!q) return;
         const log = document.getElementById("cms-support-log");
-        const reply = cmsAskSupportLogic(q);
-        log.innerHTML += `<div style="padding:6px 9px;background:#ffedd5;border-radius:9px;margin-bottom:5px;text-align:right;"><strong>You:</strong> ${esc(q)}</div>`;
-        log.innerHTML += `<div style="padding:6px 9px;background:#fff;border:1px solid #e7e5e4;border-radius:9px;margin-bottom:5px;"><strong>AI Agent:</strong> ${esc(reply)}</div>`;
+        const q = (inp.value || "").trim();
+        if (!q || !log) return;
         inp.value = "";
+        log.innerHTML += `<div style="padding:6px 9px;background:#ffedd5;border-radius:9px;margin-bottom:5px;text-align:right;"><strong>You:</strong> ${esc(q)}</div>`;
+        const pendingId = "cms-ai-load-" + Date.now();
+        log.innerHTML += `<div id="${pendingId}" style="padding:6px 9px;background:#fff;border:1px solid #e7e5e4;border-radius:9px;margin-bottom:5px;color:#78716c;"><strong>AI Agent:</strong> Thinking...</div>`;
+        log.scrollTop = log.scrollHeight;
+        try {
+          const ans = await askOpenRouterAgent(q);
+          const pEl = document.getElementById(pendingId);
+          if (pEl) { pEl.style.color = "#1c1917"; pEl.innerHTML = `<strong>AI Agent:</strong> ${esc(ans)}`; }
+        } catch (err) {
+          const pEl = document.getElementById(pendingId);
+          if (pEl) { pEl.style.color = "#b91c1c"; pEl.innerHTML = `<strong>AI Agent:</strong> ${esc(err?.message || "Unable to reach support service.")}`; }
+        }
         log.scrollTop = log.scrollHeight;
       };
+
+      document.getElementById("cms-support-send").onclick = sendFloating;
+      document.getElementById("cms-support-q").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); sendFloating(); }
+      });
     }
-  }
 
-  function ensureEveryTabHasInlineAi() {
-    const candidates = Array.from(document.querySelectorAll(
-      "[data-page], [id^='page-'], [id*='tab-panel'], [role='tabpanel'], section"
-    ));
-    const seen = new Set();
+    const candidates = Array.from(mainApp.querySelectorAll("[data-page], [id^='page-'], [role='tabpanel'], section"));
     const targets = [];
-
     for (const el of candidates) {
-      if (seen.has(el)) continue;
-      seen.add(el);
       const rect = el.getBoundingClientRect();
-      const style = window.getComputedStyle(el);
-      if (style.display === "none" || style.visibility === "hidden" || rect.width < 180 || rect.height < 120) {
-        continue;
-      }
+      const st = window.getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden" || rect.width < 180 || rect.height < 120) continue;
       if (targets.some(t => t.contains(el) || el.contains(t))) continue;
       targets.push(el);
     }
@@ -1468,351 +1700,72 @@
       if (tabEl.querySelector(".cms-tab-ai-widget")) return;
       const widget = document.createElement("div");
       widget.className = "cms-tab-ai-widget";
-      widget.style.cssText = "margin-top:16px;padding:14px;border-radius:18px;background:#fff7ed;border:1.5px solid #f97316;color:#1c1917;box-shadow:0 8px 20px rgba(249,115,22,0.08);";
+      widget.style.cssText = "margin-top:16px;padding:14px;border-radius:18px;background:#fff7ed;border:1.5px solid #f97316;color:#1c1917;";
       const logId = "cms-tab-ai-log-" + idx;
       const inpId = "cms-tab-ai-inp-" + idx;
       const btnId = "cms-tab-ai-btn-" + idx;
-
       widget.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <div>
-            <div style="font-size:10px;font-weight:800;letter-spacing:.04em;color:#c2410c;text-transform:uppercase;">Help &amp; Support AI · Tab Assistant</div>
-            <div style="font-size:13px;font-weight:800;color:#1c1917;">Ask Support Agent AI Anything</div>
+            <div style="font-size:10px;font-weight:800;color:#c2410c;text-transform:uppercase;">Help &amp; Support AI</div>
+            <div style="font-size:13px;font-weight:800;">Ask Support Agent AI</div>
           </div>
           <span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ffedd5;color:#9a3412;">Online</span>
         </div>
-        <div id="${logId}" style="max-height:140px;overflow-y:auto;background:#ffffff;border:1px solid #fed7aa;border-radius:12px;padding:9px;font-size:12px;margin-bottom:8px;">
-          <div style="margin-bottom:4px;"><strong>Support AI:</strong> How can I help you on this tab right now?</div>
+        <div id="${logId}" style="max-height:140px;overflow-y:auto;background:#fff;border:1px solid #fed7aa;border-radius:12px;padding:9px;font-size:12px;margin-bottom:8px;">
+          <div><strong>Support AI:</strong> How can I help you with CampusMeal Share?</div>
         </div>
         <div style="display:flex;gap:6px;">
-          <input id="${inpId}" type="text" placeholder="Ask about payments, map, rider, posting, or alerts..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #fdba74;background:#fff;font-size:12px;color:#1c1917;" />
+          <input id="${inpId}" type="text" placeholder="Ask Support AI..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #fdba74;background:#fff;font-size:12px;" />
           <button id="${btnId}" type="button" style="padding:8px 13px;border-radius:10px;border:none;background:#ea580c;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Ask AI</button>
         </div>
       `;
       tabEl.appendChild(widget);
 
-      const sendFn = () => {
+      const sendInline = async () => {
         const inp = document.getElementById(inpId);
         const log = document.getElementById(logId);
         const q = (inp.value || "").trim();
         if (!q || !log) return;
-        const ans = cmsAskSupportLogic(q);
-        log.innerHTML += `<div style="margin:5px 0;padding:6px 8px;border-radius:8px;background:#ffedd5;text-align:right;"><strong>You:</strong> ${esc(q)}</div>`;
-        log.innerHTML += `<div style="margin:5px 0;padding:6px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;"><strong>Support AI:</strong> ${esc(ans)}</div>`;
         inp.value = "";
+        log.innerHTML += `<div style="margin:5px 0;padding:6px 8px;border-radius:8px;background:#ffedd5;text-align:right;"><strong>You:</strong> ${esc(q)}</div>`;
+        const pId = "cms-tab-load-" + Date.now() + "-" + idx;
+        log.innerHTML += `<div id="${pId}" style="margin:5px 0;padding:6px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#78716c;"><strong>Support AI:</strong> Thinking...</div>`;
         log.scrollTop = log.scrollHeight;
-        notify("Support AI Replied", ans.slice(0, 90));
+        try {
+          const ans = await askOpenRouterAgent(q);
+          const pEl = document.getElementById(pId);
+          if (pEl) { pEl.style.color = "#1c1917"; pEl.innerHTML = `<strong>Support AI:</strong> ${esc(ans)}`; }
+        } catch (err) {
+          const pEl = document.getElementById(pId);
+          if (pEl) { pEl.style.color = "#b91c1c"; pEl.innerHTML = `<strong>Support AI:</strong> ${esc(err?.message || "Unable to reach support service.")}`; }
+        }
+        log.scrollTop = log.scrollHeight;
       };
 
-      document.getElementById(btnId).addEventListener("click", sendFn);
+      document.getElementById(btnId).addEventListener("click", sendInline);
       document.getElementById(inpId).addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter") {
-          ev.preventDefault();
-          sendFn();
-        }
+        if (ev.key === "Enter") { ev.preventDefault(); sendInline(); }
       });
     });
   }
 
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    const label = (btn.innerText || "").trim();
-    if (/^(QRIS|GoPay|OVO|DANA|Mandiri VA|BRI \/ BNI VA)$/i.test(label)) {
-      selectedMethod = label;
-      mountPaymentWorkflow();
-      const active = document.getElementById("cms-pay-active-method");
-      if (active) active.textContent = `Selected Payment: ${selectedMethod} — Enter Account & Amount`;
-      const acct = document.getElementById("cms-pay-acct-input");
-      if (acct) acct.placeholder = `Enter ${selectedMethod} phone / account number`;
-      notify("Payment Method Selected", `${selectedMethod} selected. Enter amount and confirm for receipt.`);
-    } else if (/publish|post|sold|order|deliver|start forward ride|advance/i.test(label)) {
-      notify("Action Notification", `"${label}" completed — notification recorded.`);
-    }
-    setTimeout(() => {
-      mountPaymentWorkflow();
-      mountGoogleAndStreetMap();
-      mountReviewsAndSupportBot();
-      ensureEveryTabHasInlineAi();
-    }, 120);
-  }, true);
-
-  function initAll() {
+  function boot() {
+    applyAuthScreenSeparation(false);
+    wireAuthScreen();
     renderAlertDrawer();
     mountPaymentWorkflow();
     mountGoogleAndStreetMap();
-    mountReviewsAndSupportBot();
-    ensureEveryTabHasInlineAi();
+    mountReviewsAndAiAgent();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAll);
+    document.addEventListener("DOMContentLoaded", () => boot());
   } else {
-    initAll();
+    boot();
   }
-  setInterval(initAll, 1200);
-})();
-</script>
-
-
-<style id="cms-auth-and-ai-fix-style">
-  #auth-gate, #auth-gate > div, #auth-gate form {
-    width: 100% !important;
-    max-width: 480px !important;
-    box-sizing: border-box !important;
-  }
-  #auth-gate {
-    min-height: 100vh !important;
-    padding: 20px 16px 130px 16px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  #auth-gate * {
-    max-width: 100% !important;
-    word-break: break-word !important;
-  }
-</style>
-<script id="cms-openrouter-and-auth-fix">
-(function () {
-  const OR_KEY_STORAGE = "cms_openrouter_api_key_v1";
-  const OR_MODEL_STORAGE = "cms_openrouter_model_v1";
-  const USER_KEY_STORAGE = "cms_student_account_v1";
-
-  function getOrKey() {
-    try { return (localStorage.getItem(OR_KEY_STORAGE) || "").trim(); } catch { return ""; }
-  }
-  function setOrKey(k) {
-    try { localStorage.setItem(OR_KEY_STORAGE, (k || "").trim()); } catch {}
-  }
-  function getOrModel() {
-    try { return (localStorage.getItem(OR_MODEL_STORAGE) || "openrouter/free").trim() || "openrouter/free"; }
-    catch { return "openrouter/free"; }
-  }
-  function setOrModel(m) {
-    try { localStorage.setItem(OR_MODEL_STORAGE, (m || "openrouter/free").trim() || "openrouter/free"); }
-    catch {}
-  }
-
-  function enterMainApp(nimVal, nameVal) {
-    const cleanNim = (nimVal || "43125010351").trim();
-    const cleanName = (nameVal || "Mahasiswa UMB").trim();
-    try {
-      localStorage.setItem(USER_KEY_STORAGE, JSON.stringify({ nim: cleanNim, name: cleanName, signedIn: true }));
-    } catch {}
-
-    const authGate = document.getElementById("auth-gate");
-    const mainApp = document.getElementById("main-app");
-    if (authGate) {
-      authGate.classList.add("hidden");
-      authGate.style.display = "none";
-    }
-    if (mainApp) {
-      mainApp.classList.remove("hidden");
-      mainApp.style.display = "block";
-    }
-    const sub = document.getElementById("user-sub");
-    if (sub) sub.textContent = `${cleanName} · NIM ${cleanNim} · Meruya Selatan`;
-    if (typeof window.renderMeals === "function") window.renderMeals();
-    if (typeof window.renderBagBadge === "function") window.renderBagBadge();
-    if (typeof window.openPage === "function") window.openPage("buyer");
-    if (window.__cmsNotify) {
-      window.__cmsNotify("Signed In", `Welcome ${cleanName} (NIM ${cleanNim}) — CampusMeal Share active.`);
-    }
-  }
-
-  function wireAuthButtons() {
-    const authGate = document.getElementById("auth-gate");
-    if (!authGate) return;
-
-    // Ensure Sign In / Register mode toggle and submit buttons never sit dead
-    const buttons = Array.from(authGate.querySelectorAll("button, a"));
-    buttons.forEach(btn => {
-      if (btn.dataset.cmsAuthWired === "1") return;
-      btn.dataset.cmsAuthWired = "1";
-      const label = (btn.textContent || "").trim().toLowerCase();
-
-      btn.addEventListener("click", (e) => {
-        const nimInput = authGate.querySelector('input[type="text"], input[name*="nim" i], input[id*="nim" i]');
-        const nameInput = authGate.querySelector('input[name*="name" i], input[id*="name" i], input[placeholder*="name" i]');
-        const nimVal = nimInput ? nimInput.value : "43125010351";
-        const nameVal = nameInput ? nameInput.value : "Mahasiswa UMB";
-
-        if (label.includes("register")) {
-          const heading = authGate.querySelector("h1, h2");
-          if (heading && /sign in/i.test(heading.textContent || "")) {
-            heading.textContent = "Student Register (NIM)";
-          }
-          if (window.__cmsNotify) {
-            window.__cmsNotify("Register Mode", "Fill your NIM & details and tap Enter / Submit to register.");
-          }
-          return;
-        }
-
-        if (label.includes("sign in")) {
-          const heading = authGate.querySelector("h1, h2");
-          if (heading && /register/i.test(heading.textContent || "")) {
-            heading.textContent = "Student Sign In";
-          }
-          return;
-        }
-
-        if (label.includes("google") || label.includes("enter") || label.includes("submit") || label.includes("login")) {
-          e.preventDefault();
-          enterMainApp(nimVal, nameVal);
-        }
-      }, true);
-    });
-
-    const forms = Array.from(authGate.querySelectorAll("form"));
-    forms.forEach(f => {
-      if (f.dataset.cmsFormWired === "1") return;
-      f.dataset.cmsFormWired = "1";
-      f.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const nimInput = f.querySelector('input[type="text"], input[name*="nim" i], input[id*="nim" i]');
-        enterMainApp(nimInput ? nimInput.value : "43125010351", "Mahasiswa UMB");
-      }, true);
-    });
-
-    // Add a clear fallback quick-enter button inside auth-gate if not already present
-    if (!document.getElementById("cms-quick-student-enter")) {
-      const quickBtn = document.createElement("button");
-      quickBtn.id = "cms-quick-student-enter";
-      quickBtn.type = "button";
-      quickBtn.textContent = "Continue as UMB Student (Instant Access)";
-      quickBtn.style.cssText = "margin-top:10px;width:100%;padding:11px 14px;border-radius:12px;border:none;background:#d97706;color:#fff;font-size:13px;font-weight:800;cursor:pointer;";
-      quickBtn.addEventListener("click", () => {
-        const nimInput = authGate.querySelector('input[type="text"], input[name*="nim" i], input[id*="nim" i]');
-        enterMainApp(nimInput ? nimInput.value : "43125010351", "Mahasiswa Mercu Buana");
-      });
-      authGate.appendChild(quickBtn);
-    }
-  }
-
-  async function askRealOpenRouter(promptText) {
-    const apiKey = getOrKey();
-    const model = getOrModel();
-    if (!apiKey) {
-      return "Please enter and save your OpenRouter API key in the key box above first so I can connect live to OpenRouter.";
-    }
-
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + apiKey,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://campusmeal.mercubuana.ac.id",
-        "X-Title": "CampusMeal Share UMB"
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: [
-          {
-            role: "system",
-            content: "You are CampusMeal Share's helpful support AI assistant for Universitas Mercu Buana students around Meruya Selatan, West Jakarta. Keep answers clear, friendly, and practical."
-          },
-          { role: "user", content: promptText }
-        ]
-      })
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      const msg = data?.error?.message || ("HTTP " + res.status);
-      throw new Error(msg);
-    }
-    const reply = data?.choices?.[0]?.message?.content;
-    return typeof reply === "string" && reply.trim()
-      ? reply.trim()
-      : JSON.stringify(reply || "No text returned from OpenRouter.");
-  }
-
-  function injectOpenRouterControlsIntoSupport() {
-    const win = document.getElementById("cms-support-win");
-    if (win && !document.getElementById("cms-or-key-bar")) {
-      const keyBar = document.createElement("div");
-      keyBar.id = "cms-or-key-bar";
-      keyBar.style.cssText = "padding:8px 10px;background:#fff7ed;border-bottom:1px solid #fed7aa;display:grid;gap:6px;font-size:11px;";
-      keyBar.innerHTML = `
-        <div style="display:flex;gap:6px;">
-          <input id="cms-or-key-input" type="password" value="${getOrKey().replace(/"/g, "&quot;")}" placeholder="Paste OpenRouter API key (sk-or-v1-...)" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid #fdba74;background:#fff;font-size:11px;" />
-          <button id="cms-or-save-btn" type="button" style="padding:6px 10px;border-radius:8px;border:none;background:#15803d;color:#fff;font-weight:800;cursor:pointer;">Save Key</button>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <span style="color:#7c2d12;font-weight:700;">Model:</span>
-          <input id="cms-or-model-input" type="text" value="${getOrModel().replace(/"/g, "&quot;")}" style="flex:1;padding:4px 7px;border-radius:7px;border:1px solid #fdba74;background:#fff;font-size:11px;" />
-        </div>
-      `;
-      const header = win.firstElementChild;
-      if (header && header.nextSibling) {
-        win.insertBefore(keyBar, header.nextSibling);
-      }
-      document.getElementById("cms-or-save-btn").addEventListener("click", () => {
-        setOrKey(document.getElementById("cms-or-key-input").value);
-        setOrModel(document.getElementById("cms-or-model-input").value);
-        if (window.__cmsNotify) {
-          window.__cmsNotify("OpenRouter Key Saved", "Live OpenRouter AI agent is configured.");
-        }
-      });
-    }
-
-    // Override floating Support AI send button to use real OpenRouter API
-    const sendBtn = document.getElementById("cms-support-send");
-    const qInp = document.getElementById("cms-support-q");
-    const logEl = document.getElementById("cms-support-log");
-    if (sendBtn && qInp && logEl && sendBtn.dataset.cmsOrWired !== "1") {
-      sendBtn.dataset.cmsOrWired = "1";
-      const handler = async () => {
-        const q = (qInp.value || "").trim();
-        if (!q) return;
-        qInp.value = "";
-        const safeQ = q.replace(/[<>&]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
-        logEl.innerHTML += `<div style="padding:6px 9px;background:#ffedd5;border-radius:9px;margin-bottom:5px;text-align:right;"><strong>You:</strong> ${safeQ}</div>`;
-        const pendingId = "cms-or-pending-" + Date.now();
-        logEl.innerHTML += `<div id="${pendingId}" style="padding:6px 9px;background:#fff;border:1px solid #e7e5e4;border-radius:9px;margin-bottom:5px;color:#78716c;"><strong>AI Agent:</strong> Thinking via OpenRouter...</div>`;
-        logEl.scrollTop = logEl.scrollHeight;
-
-        try {
-          const reply = await askRealOpenRouter(q);
-          const safeR = reply.replace(/[<>&]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
-          const pEl = document.getElementById(pendingId);
-          if (pEl) {
-            pEl.style.color = "#1c1917";
-            pEl.innerHTML = `<strong>AI Agent:</strong> ${safeR}`;
-          }
-        } catch (err) {
-          const safeErr = String(err?.message || err).replace(/[<>&]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
-          const pEl = document.getElementById(pendingId);
-          if (pEl) {
-            pEl.style.color = "#b91c1c";
-            pEl.innerHTML = `<strong>AI Agent Error:</strong> ${safeErr}`;
-          }
-        }
-        logEl.scrollTop = logEl.scrollHeight;
-      };
-      sendBtn.addEventListener("click", handler, true);
-      qInp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          handler();
-        }
-      }, true);
-    }
-  }
-
-  function runFixes() {
-    wireAuthButtons();
-    injectOpenRouterControlsIntoSupport();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", runFixes);
-  } else {
-    runFixes();
-  }
-  setInterval(runFixes, 1200);
+  setInterval(() => applyAuthScreenSeparation(false), 400);
+  setInterval(boot, 1200);
 })();
 </script>
 
