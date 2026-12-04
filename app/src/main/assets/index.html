@@ -1452,14 +1452,104 @@
       mountPaymentWorkflow();
       mountGoogleAndStreetMap();
       mountReviewsAndSupportBot();
+    ensureEveryTabHasInlineAi();
     }, 120);
   }, true);
+
+  
+  function cmsAskSupportLogic(q) {
+    const ql = String(q || "").toLowerCase();
+    if (/gopay|dana|qris|ovo|va|pay|amount|receipt|confirm/i.test(ql)) {
+      return "Select GoPay, DANA, QRIS, OVO, Mandiri VA, or BRI/BNI VA, enter your account/phone number and amount (Rp), then tap Confirm Amount & Issue Receipt.";
+    }
+    if (/map|google|route|meruya|umb|mercu buana|rider|grab|call|chat|bike/i.test(ql)) {
+      return "On Live Map you can view the Google Map around Meruya Selatan & Universitas Mercu Buana, advance the front-facing bike, and chat or call your rider.";
+    }
+    if (/post|sell|publish|camera|photo|upload|perm/i.test(ql)) {
+      return "Use Seller Page to post or mark meals sold, take or choose photos with camera/media permissions enabled, and receive an instant notification.";
+    }
+    if (/notif|alert|review|star|rating/i.test(ql)) {
+      return "Notifications fire for posting, selling, payments, and delivery updates, and student 5-star reviews are shown on the page.";
+    }
+    return "I can help with posting & selling meals, GoPay/payment amounts & receipts, Google Map & rider chat/call, notifications, or app permissions.";
+  }
+
+  function ensureEveryTabHasInlineAi() {
+    const candidates = Array.from(document.querySelectorAll(
+      "[data-page], [id^='page-'], [id*='tab-panel'], [role='tabpanel'], section"
+    ));
+    const seen = new Set();
+    const targets = [];
+
+    for (const el of candidates) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const rect = el.getBoundingClientRect();
+      const style = window.getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden" || rect.width < 180 || rect.height < 120) {
+        continue;
+      }
+      // Avoid nesting inside an already-selected container when possible
+      if (targets.some(t => t.contains(el) || el.contains(t))) continue;
+      targets.push(el);
+    }
+
+    targets.forEach((tabEl, idx) => {
+      if (tabEl.querySelector(".cms-tab-ai-widget")) return;
+      const widget = document.createElement("div");
+      widget.className = "cms-tab-ai-widget";
+      widget.style.cssText = "margin-top:16px;padding:14px;border-radius:18px;background:#fff7ed;border:1.5px solid #f97316;color:#1c1917;box-shadow:0 8px 20px rgba(249,115,22,0.08);";
+      const logId = "cms-tab-ai-log-" + idx;
+      const inpId = "cms-tab-ai-inp-" + idx;
+      const btnId = "cms-tab-ai-btn-" + idx;
+
+      widget.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <div>
+            <div style="font-size:10px;font-weight:800;letter-spacing:.04em;color:#c2410c;text-transform:uppercase;">Help &amp; Support AI · Tab Assistant</div>
+            <div style="font-size:13px;font-weight:800;color:#1c1917;">Ask Support Agent AI Anything</div>
+          </div>
+          <span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ffedd5;color:#9a3412;">Online</span>
+        </div>
+        <div id="${logId}" style="max-height:140px;overflow-y:auto;background:#ffffff;border:1px solid #fed7aa;border-radius:12px;padding:9px;font-size:12px;margin-bottom:8px;">
+          <div style="margin-bottom:4px;"><strong>Support AI:</strong> How can I help you on this tab right now?</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input id="${inpId}" type="text" placeholder="Ask about payments, map, rider, posting, or alerts..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #fdba74;background:#fff;font-size:12px;color:#1c1917;" />
+          <button id="${btnId}" type="button" style="padding:8px 13px;border-radius:10px;border:none;background:#ea580c;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Ask AI</button>
+        </div>
+      `;
+      tabEl.appendChild(widget);
+
+      const sendFn = () => {
+        const inp = document.getElementById(inpId);
+        const log = document.getElementById(logId);
+        const q = (inp.value || "").trim();
+        if (!q || !log) return;
+        const ans = cmsAskSupportLogic(q);
+        log.innerHTML += `<div style="margin:5px 0;padding:6px 8px;border-radius:8px;background:#ffedd5;text-align:right;"><strong>You:</strong> ${q.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div>`;
+        log.innerHTML += `<div style="margin:5px 0;padding:6px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;"><strong>Support AI:</strong> ${ans.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div>`;
+        inp.value = "";
+        log.scrollTop = log.scrollHeight;
+        if (window.__cmsNotify) window.__cmsNotify("Support AI Replied", ans.slice(0, 90));
+      };
+
+      document.getElementById(btnId).addEventListener("click", sendFn);
+      document.getElementById(inpId).addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          sendFn();
+        }
+      });
+    });
+  }
 
   function initAll() {
     renderAlertDrawer();
     mountPaymentWorkflow();
     mountGoogleAndStreetMap();
     mountReviewsAndSupportBot();
+    ensureEveryTabHasInlineAi();
   }
 
   if (document.readyState === "loading") {
