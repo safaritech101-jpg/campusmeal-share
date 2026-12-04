@@ -1,0 +1,2 @@
+rootProject.name = "CampusMealShare"
+include(":app")
