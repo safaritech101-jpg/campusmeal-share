@@ -2232,5 +2232,204 @@ chmod +x ~/campusmeal_share/start_preview.sh
       renderAll();
     }
   </script>
+
+<!-- CAMPUS MEAL: ROLE SWITCHER, SELLER UPLOAD, PAYMENT & LIVE BIKE TRACKER -->
+<style id="cm-addon-style">
+  .cm-panel { max-width: 920px; margin: 16px auto; padding: 16px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; box-shadow: 0 4px 14px rgba(15,23,42,0.05); }
+  .cm-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .cm-role-group { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; gap: 4px; }
+  .cm-btn { border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .cm-btn.active { background: #0b2c63; color: #ffffff; border-color: #0b2c63; }
+  .cm-btn.primary { background: #15803d; color: #ffffff; border-color: #15803d; }
+  .cm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+  .cm-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc; }
+  .cm-input, .cm-select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 6px; margin-bottom: 10px; font-size: 13px; background: #fff; }
+  .cm-pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+  .cm-pay-opt { border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px; text-align: center; cursor: pointer; background: #fff; font-size: 12px; font-weight: 700; }
+  .cm-pay-opt.selected { border-color: #0b2c63; background: #eff6ff; color: #0b2c63; }
+  .cm-map-box { position: relative; height: 210px; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 55%, #fef9c3 100%); margin-top: 10px; }
+  .cm-road-h { position: absolute; left: 0; right: 0; top: 52%; height: 14px; background: #334155; transform: translateY(-50%); }
+  .cm-road-h::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed #f8fafc; }
+  .cm-road-v { position: absolute; top: 0; bottom: 0; left: 68%; width: 12px; background: #475569; }
+  .cm-pin { position: absolute; font-size: 11px; font-weight: 700; background: #ffffff; padding: 3px 8px; border-radius: 999px; border: 1px solid #94a3b8; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+  .cm-bike { position: absolute; top: 52%; left: 10%; transform: translate(-50%, -68%); transition: left 0.45s linear; font-size: 24px; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25)); }
+  .cm-preview-img { max-width: 100%; max-height: 150px; border-radius: 10px; display: none; margin-top: 8px; object-fit: cover; border: 1px solid #cbd5e1; }
+  .cm-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+</style>
+
+<section id="cm-suite" class="cm-panel">
+  <div class="cm-row">
+    <div>
+      <span class="cm-badge">Campus Meal Marketplace</span>
+      <h3 style="margin:6px 0 2px;font-size:18px;">Role, Food Upload, Payment &amp; Order Tracking</h3>
+    </div>
+    <div class="cm-role-group" role="group" aria-label="User role">
+      <button type="button" id="cm-role-buyer" class="cm-btn active" onclick="cmSetRole('buyer')">Buyer</button>
+      <button type="button" id="cm-role-seller" class="cm-btn" onclick="cmSetRole('seller')">Seller</button>
+    </div>
+  </div>
+
+  <!-- SELLER SECTION: SEPARATE OPTION TO UPLOAD FOOD PICS -->
+  <div id="cm-seller-box" class="cm-card" style="display:none;margin-bottom:12px;">
+    <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Seller Studio — Upload Food Photo &amp; Listing</div>
+    <div class="cm-grid">
+      <div>
+        <label style="font-size:12px;font-weight:600;">Food Name</label>
+        <input id="cm-food-name" class="cm-input" type="text" placeholder="e.g., Nasi Goreng Spesial Kampus" />
+        <label style="font-size:12px;font-weight:600;">Price (Rp)</label>
+        <input id="cm-food-price" class="cm-input" type="number" placeholder="18000" />
+        <label style="font-size:12px;font-weight:600;">Upload Food Picture</label>
+        <input id="cm-food-photo" class="cm-input" type="file" accept="image/*" onchange="cmPreviewPhoto(event)" />
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;">Photo Preview</div>
+        <img id="cm-photo-preview" class="cm-preview-img" alt="Uploaded food preview" />
+        <div id="cm-photo-placeholder" style="margin-top:8px;padding:24px;border:1px dashed #94a3b8;border-radius:10px;text-align:center;font-size:12px;color:#475569;">No food photo selected yet</div>
+        <button type="button" class="cm-btn primary" style="margin-top:10px;width:100%;" onclick="cmPublishFood()">Publish Food to Campus Meal</button>
+      </div>
+    </div>
+    <div id="cm-seller-listings" class="cm-grid" style="margin-top:14px;"></div>
+  </div>
+
+  <!-- BUYER & PAYMENT SECTION (BCA + E-WALLETS + VIRTUAL ACCOUNTS + PAYMENT ACCOUNT) -->
+  <div id="cm-buyer-box" class="cm-card">
+    <div style="font-weight:700;font-size:15px;">Checkout &amp; Payment Methods</div>
+    <div class="cm-pay-grid" id="cm-pay-methods">
+      <div class="cm-pay-opt selected" data-method="BCA Transfer" onclick="cmSelectPay(this)">BCA</div>
+      <div class="cm-pay-opt" data-method="GoPay" onclick="cmSelectPay(this)">GoPay</div>
+      <div class="cm-pay-opt" data-method="OVO" onclick="cmSelectPay(this)">OVO</div>
+      <div class="cm-pay-opt" data-method="QRIS" onclick="cmSelectPay(this)">QRIS</div>
+      <div class="cm-pay-opt" data-method="Mandiri VA" onclick="cmSelectPay(this)">Mandiri</div>
+      <div class="cm-pay-opt" data-method="BRI VA" onclick="cmSelectPay(this)">BRI</div>
+      <div class="cm-pay-opt" data-method="BNI VA" onclick="cmSelectPay(this)">BNI</div>
+      <div class="cm-pay-opt" data-method="Permata VA" onclick="cm-SelectPay(this)">Permata</div>
+      <div class="cm-pay-opt" data-method="CIMB VA" onclick="cmSelectPay(this)">CIMB</div>
+    </div>
+
+    <div class="cm-grid">
+      <div>
+        <label style="font-size:12px;font-weight:600;">Selected Payment &amp; Recipient Account</label>
+        <input id="cm-pay-account" class="cm-input" type="text" value="BCA — safaritech (Payment Account)" />
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:600;">Courier / Ride Option</label>
+        <select id="cm-courier-type" class="cm-select">
+          <option value="Gojek">Gojek Bike</option>
+          <option value="Grab">Grab Bike</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cm-row" style="margin-bottom:0;">
+      <div id="cm-pay-summary" style="font-size:13px;font-weight:600;">Paying via: BCA Transfer</div>
+      <button type="button" class="cm-btn primary" onclick="cmStartOrderTracking()">Place Order &amp; Track Ride</button>
+    </div>
+  </div>
+
+  <!-- LIVE ORDER MAP TRACKING WITH GOJEK / GRAB BIKE -->
+  <div id="cm-tracker-box" class="cm-card" style="margin-top:12px;">
+    <div class="cm-row" style="margin-bottom:4px;">
+      <div style="font-weight:700;font-size:15px;">Live Order Map &amp; Rider Tracking</div>
+      <div id="cm-ride-status" style="font-size:12px;font-weight:700;color:#0b2c63;">Ready to track order</div>
+    </div>
+    <div class="cm-map-box" id="cm-map">
+      <div class="cm-road-h"></div>
+      <div class="cm-road-v"></div>
+      <div class="cm-pin" style="top:12px;left:12px;">Campus Canteen / Seller</div>
+      <div class="cm-pin" style="bottom:12px;right:12px;">Buyer Drop-off (Universitas Mercu Buana)</div>
+      <div id="cm-bike-marker" class="cm-bike" title="Rider">🛵</div>
+    </div>
+    <div class="cm-row" style="margin-top:10px;margin-bottom:0;">
+      <span id="cm-eta-text" style="font-size:12px;color:#334155;">Select Gojek or Grab and place an order to watch the bike move along the route.</span>
+      <button type="button" class="cm-btn" onclick="cmStepBike()">Simulate Bike Move</button>
+    </div>
+  </div>
+</section>
+
+<script id="cm-addon-script">
+(function() {
+  let cmSelectedMethod = "BCA Transfer";
+  let cmBikeProgress = 10;
+  let cmBikeTimer = null;
+
+  window.cmSetRole = function(role) {
+    const isSeller = role === "seller";
+    document.getElementById("cm-role-buyer").classList.toggle("active", !isSeller);
+    document.getElementById("cm-role-seller").classList.toggle("active", isSeller);
+    document.getElementById("cm-seller-box").style.display = isSeller ? "block" : "none";
+  };
+
+  window.cmPreviewPhoto = function(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    const img = document.getElementById("cm-photo-preview");
+    const ph = document.getElementById("cm-photo-placeholder");
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      img.src = e.target.result;
+      img.style.display = "block";
+      ph.style.display = "none";
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.cmPublishFood = function() {
+    const name = (document.getElementById("cm-food-name").value || "Campus Homemade Meal").trim();
+    const price = document.getElementById("cm-food-price").value || "15000";
+    const src = document.getElementById("cm-photo-preview").src;
+    const list = document.getElementById("cm-seller-listings");
+    const card = document.createElement("div");
+    card.className = "cm-card";
+    card.innerHTML =
+      (src && src.startsWith("data:image") ? '<img src="' + src + '" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px;" />' : '') +
+      '<div style="font-weight:700;">' + name.replace(/</g, "&lt;") + '</div>' +
+      '<div style="font-size:13px;color:#15803d;font-weight:700;margin-top:4px;">Rp ' + Number(price).toLocaleString("id-ID") + '</div>';
+    list.prepend(card);
+  };
+
+  window.cmSelectPay = function(el) {
+    document.querySelectorAll("#cm-pay-methods .cm-pay-opt").forEach(function(node) {
+      node.classList.remove("selected");
+    });
+    el.classList.add("selected");
+    cmSelectedMethod = el.getAttribute("data-method") || el.textContent.trim();
+    document.getElementById("cm-pay-summary").textContent = "Paying via: " + cmSelectedMethod;
+  };
+
+  window.cmStepBike = function() {
+    const courier = document.getElementById("cm-courier-type").value;
+    cmBikeProgress = cmBikeProgress >= 88 ? 10 : cmBikeProgress + 16;
+    const marker = document.getElementById("cm-bike-marker");
+    marker.style.left = cmBikeProgress + "%";
+    marker.textContent = courier === "Grab" ? "🟢🛵" : "🟩🛵";
+    const status = document.getElementById("cm-ride-status");
+    const eta = document.getElementById("cm-eta-text");
+    if (cmBikeProgress < 45) {
+      status.textContent = courier + " rider heading to canteen";
+      eta.textContent = courier + " bike picking up order (" + cmBikeProgress + "% along route)";
+    } else if (cmBikeProgress < 85) {
+      status.textContent = courier + " bike on the way";
+      eta.textContent = courier + " bike delivering meal (" + cmBikeProgress + "% along route)";
+    } else {
+      status.textContent = courier + " bike arrived at drop-off";
+      eta.textContent = "Order arrived at destination via " + courier + " (" + cmSelectedMethod + ")";
+    }
+  };
+
+  window.cmStartOrderTracking = function() {
+    const courier = document.getElementById("cm-courier-type").value;
+    const acct = document.getElementById("cm-pay-account").value;
+    cmBikeProgress = 10;
+    document.getElementById("cm-ride-status").textContent = "Paid via " + cmSelectedMethod + " • " + courier + " assigned";
+    document.getElementById("cm-eta-text").textContent = "Account: " + acct + " — tracking live bike movement...";
+    if (cmBikeTimer) clearInterval(cmBikeTimer);
+    cmBikeTimer = setInterval(function() {
+      cmStepBike();
+      if (cmBikeProgress >= 88) clearInterval(cmBikeTimer);
+    }, 1200);
+  };
+})();
+</script>
+
 </body>
 </html>
