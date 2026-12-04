@@ -41,6 +41,8 @@
       box-shadow: 0 14px 28px -10px rgba(27, 22, 18, 0.14);
     }
   </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body class="min-h-screen antialiased">
 
@@ -1130,5 +1132,416 @@
       openPage(state.page || "buyer");
     }
   </script>
+
+<script>
+(function () {
+  const NOTIF_KEY = "cms_notifications_v2";
+  const PAY_KEY = "cms_payment_receipts_v2";
+
+  function loadJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
+    catch { return fallback; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  let notifications = loadJson(NOTIF_KEY, [
+    { id: "n-init", title: "CampusMeal Share Ready", body: "Notifications active for posting, selling, payments, and delivery.", time: "Now" }
+  ]);
+
+  function pushNotification(title, body) {
+    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    notifications.unshift({ id: "n-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), title, body, time: nowTime });
+    notifications = notifications.slice(0, 25);
+    saveJson(NOTIF_KEY, notifications);
+    renderNotificationBellAndPanel();
+
+    const banner = document.createElement("div");
+    banner.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;width:min(94vw,460px);background:#1b1612;color:#fff;border:1.5px solid #f59e0b;border-radius:16px;padding:12px 14px;box-shadow:0 16px 36px rgba(0,0,0,0.35);font-family:Inter,sans-serif;";
+    banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+      <div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#fbbf24;text-transform:uppercase;">Notification · ${nowTime}</div>
+        <div style="font-size:13px;font-weight:800;margin-top:2px;">${escapeText(title)}</div>
+        <div style="font-size:12px;color:#e7e5e4;margin-top:2px;">${escapeText(body)}</div>
+      </div>
+      <button onclick="this.parentElement.parentElement.remove()" style="background:#292524;color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">✕</button>
+    </div>`;
+    document.body.appendChild(banner);
+    setTimeout(() => { if (banner.parentElement) banner.remove(); }, 4500);
+  }
+
+  function escapeText(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  function renderNotificationBellAndPanel() {
+    let drawer = document.getElementById("cms-notif-drawer");
+    if (!drawer) {
+      drawer = document.createElement("div");
+      drawer.id = "cms-notif-drawer";
+      drawer.style.cssText = "display:none;position:fixed;top:64px;right:12px;z-index:9990;width:min(92vw,360px);max-height:65vh;overflow-y:auto;background:#fff;border:1px solid #d6d3d1;border-radius:20px;padding:14px;box-shadow:0 20px 40px rgba(0,0,0,0.2);color:#1c1917;";
+      document.body.appendChild(drawer);
+    }
+    drawer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:13px;">Notifications (${notifications.length})</strong>
+      <button onclick="document.getElementById('cms-notif-drawer').style.display='none'" style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#f5f5f4;border:1px solid #e7e5e4;cursor:pointer;">Close</button>
+    </div>` + notifications.map(n => `
+      <div style="padding:9px 11px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#b45309;"><span>${escapeText(n.title)}</span><span>${escapeText(n.time)}</span></div>
+        <div style="font-size:12px;color:#44403c;margin-top:3px;">${escapeText(n.body)}</div>
+      </div>`).join("");
+
+    let bell = document.getElementById("cms-notif-btn");
+    if (!bell) {
+      bell = document.createElement("button");
+      bell.id = "cms-notif-btn";
+      bell.type = "button";
+      bell.style.cssText = "position:fixed;bottom:84px;right:16px;z-index:9980;background:#1c1917;color:#fbbf24;border:1.5px solid #f59e0b;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,0.25);cursor:pointer;";
+      bell.onclick = () => {
+        const el = document.getElementById("cms-notif-drawer");
+        el.style.display = el.style.display === "none" ? "block" : "none";
+      };
+      document.body.appendChild(bell);
+    }
+    bell.textContent = "🔔 Alerts (" + notifications.length + ")";
+  }
+
+  // Hook forms & buttons to emit notifications for every action
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (!form) return;
+    const txt = (form.innerText || "").toLowerCase();
+    if (txt.includes("publish") || txt.includes("post") || form.id?.includes("post")) {
+      const titleVal = form.querySelector('input[type="text"]')?.value || "Meal Listing";
+      pushNotification("Food Posted", `"${titleVal}" has been published with alert notification.`);
+    } else if (txt.includes("confirm") || txt.includes("order") || txt.includes("pay")) {
+      pushNotification("Order & Payment Activity", "Your order/payment action triggered an instant notification.");
+    }
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const label = (btn.innerText || "").trim();
+    const low = label.toLowerCase();
+    if (low.includes("sold") || low.includes("mark sold")) {
+      pushNotification("Item Sold / Status Updated", `"${label}" recorded and alert sent.`);
+    } else if (low.includes("start forward ride") || low.includes("advance")) {
+      pushNotification("Delivery Update", `Rider route updated (${label}) toward Universitas Mercu Buana.`);
+    } else if (low.includes("confirm payment") || low.includes("pay now")) {
+      pushNotification("Payment Confirmed", "Payment confirmation and receipt generated.");
+    }
+  }, true);
+
+  // Enhance Payment Method Selection around GoPay / QRIS / OVO / DANA / VA
+  function enhancePaymentBox() {
+    const headings = Array.from(document.querySelectorAll("h1,h2,h3,h4"));
+    const payHeading = headings.find(h => /payment method selection/i.test(h.textContent || ""));
+    if (!payHeading) return;
+    const container = payHeading.parentElement;
+    if (!container || document.getElementById("cms-pay-detail-box")) return;
+
+    const box = document.createElement("div");
+    box.id = "cms-pay-detail-box";
+    box.style.cssText = "margin-top:14px;padding:14px;border-radius:16px;background:#fffbeb;border:1.5px solid #f59e0b;";
+    box.innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:#78350f;margin-bottom:8px;">Payment Account, Amount &amp; Confirmation</div>
+      <div style="display:grid;gap:8px;">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#44403c;margin-bottom:3px;">Payment Number / Wallet ID (GoPay / OVO / DANA / VA)</label>
+          <input id="cms-pay-account" type="text" placeholder="e.g., 0812-8890-4321 or GoPay ID" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid #d6d3d1;background:#fff;font-size:12px;color:#1c1917;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#44403c;margin-bottom:3px;">Money Amount to Pay (IDR Rp)</label>
+          <div style="display:flex;gap:6px;">
+            <input id="cms-pay-amount" type="number" min="1000" step="500" value="15000" style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid #d6d3d1;background:#fff;font-size:13px;font-weight:800;color:#1c1917;" />
+            <button type="button" onclick="document.getElementById('cms-pay-amount').value='12000'" style="padding:8px 10px;border-radius:10px;border:1px solid #d6d3d1;background:#fff;font-size:11px;font-weight:700;cursor:pointer;">Rp 12k</button>
+            <button type="button" onclick="document.getElementById('cms-pay-amount').value='20000'" style="padding:8px 10px;border-radius:10px;border:1px solid #d6d3d1;background:#fff;font-size:11px;font-weight:700;cursor:pointer;">Rp 20k</button>
+          </div>
+        </div>
+        <button id="cms-confirm-pay-btn" type="button" style="width:100%;padding:10px 12px;border-radius:12px;border:none;background:#d97706;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">
+          Confirm Payment &amp; Generate Receipt
+        </button>
+      </div>
+      <div id="cms-receipt-box" style="margin-top:10px;"></div>
+    `;
+    container.appendChild(box);
+
+    // Sync channel clicks
+    container.querySelectorAll("button").forEach(btn => {
+      const t = (btn.innerText || "").trim();
+      if (/^(QRIS|GoPay|OVO|DANA|Mandiri VA|BRI \/ BNI VA)$/i.test(t)) {
+        btn.addEventListener("click", () => {
+          const acc = document.getElementById("cms-pay-account");
+          if (acc && !acc.placeholder.includes(t)) {
+            acc.placeholder = `Enter ${t} phone / account number`;
+          }
+          pushNotification("Payment Channel Selected", `Selected ${t}. Enter account number and amount to confirm.`);
+        });
+      }
+    });
+
+    document.getElementById("cms-confirm-pay-btn").addEventListener("click", () => {
+      const channelText = container.innerText.match(/Selected Channel:\s*([^
+·]+)/i)?.[1]?.trim() || "GoPay";
+      const acct = (document.getElementById("cms-pay-account").value || "").trim() || "0812-0000-4321";
+      const amt = Number(document.getElementById("cms-pay-amount").value || 0);
+      if (amt <= 0) {
+        pushNotification("Payment Error", "Please enter a valid money amount to pay.");
+        return;
+      }
+      const receipt = {
+        ref: "CMS-RCP-" + Math.floor(100000 + Math.random() * 900000),
+        channel: channelText,
+        account: acct,
+        amount: amt,
+        paidAt: new Date().toLocaleString()
+      };
+      const history = loadJson(PAY_KEY, []);
+      history.unshift(receipt);
+      saveJson(PAY_KEY, history.slice(0, 15));
+
+      document.getElementById("cms-receipt-box").innerHTML = `
+        <div style="padding:12px;border-radius:12px;background:#ecfdf5;border:1px solid #10b981;color:#064e3b;font-size:12px;">
+          <div style="font-weight:800;font-size:13px;">✓ Payment Confirmed — Official Receipt</div>
+          <div style="margin-top:4px;">Receipt ID: <strong>${escapeText(receipt.ref)}</strong></div>
+          <div>Method: <strong>${escapeText(receipt.channel)}</strong> · Account: <strong>${escapeText(receipt.account)}</strong></div>
+          <div>Amount Paid: <strong>Rp ${Number(receipt.amount).toLocaleString("id-ID")}</strong></div>
+          <div style="font-size:11px;color:#047857;margin-top:2px;">Time: ${escapeText(receipt.paidAt)}</div>
+        </div>`;
+      pushNotification("Payment Receipt Issued", `Paid Rp ${Number(receipt.amount).toLocaleString("id-ID")} via ${receipt.channel} (${receipt.ref}).`);
+    });
+  }
+
+  // Upgrade Live Map around Meruya Selatan & Universitas Mercu Buana + Front-Facing Bike + Rider Chat/Call
+  function enhanceLiveMapAndRider() {
+    const headings = Array.from(document.querySelectorAll("h1,h2,h3,h4"));
+    const mapHeading = headings.find(h => /delivery to universitas mercu buana/i.test(h.textContent || ""));
+    if (!mapHeading) return;
+    const section = mapHeading.closest("section") || mapHeading.parentElement?.parentElement;
+    if (!section || document.getElementById("cms-real-map-panel")) return;
+
+    const panel = document.createElement("div");
+    panel.id = "cms-real-map-panel";
+    panel.style.cssText = "margin-top:14px;background:#fff;border:1px solid #d6d3d1;border-radius:20px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,0.06);";
+    panel.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#1c1917;">Live Street Map · Meruya Selatan → Universitas Mercu Buana</div>
+          <div style="font-size:11px;color:#57534e;">Jl. Meruya Selatan No. 1, Kembangan, West Jakarta · Nearby lanes, intersections &amp; surroundings</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <a href="tel:+6281298765432" onclick="window.__cmsNotify && window.__cmsNotify('Calling Rider','Dialing Grab/Campus Rider (+62 812-9876-5432)...')" style="text-decoration:none;background:#15803d;color:#fff;padding:7px 11px;border-radius:10px;font-size:12px;font-weight:800;">📞 Call Rider</a>
+          <button id="cms-toggle-rider-chat" type="button" style="background:#0284c7;color:#fff;border:none;padding:7px 11px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">💬 Chat Rider</button>
+        </div>
+      </div>
+
+      <div id="cms-leaflet-map" style="height:250px;width:100%;border-radius:14px;overflow:hidden;border:1px solid #e7e5e4;background:#e2e8f0;position:relative;"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <!-- Front-facing motorcycle/rider SVG icon -->
+          <svg width="34" height="34" viewBox="0 0 48 48" fill="none" aria-label="Front-facing bike">
+            <circle cx="24" cy="11" r="5" fill="#15803d"/>
+            <path d="M15 22c0-3.5 4-6 9-6s9 2.5 9 6v7H15v-7z" fill="#16a34a"/>
+            <rect x="19" y="29" width="10" height="11" rx="3" fill="#1c1917"/>
+            <circle cx="24" cy="33" r="2.5" fill="#fde047"/>
+            <line x1="12" y1="25" x2="36" y2="25" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#1c1917;">Rider: Rizky Pratama · GrabBike / Campus Runner (Front View)</div>
+            <div id="cms-map-status-line" style="font-size:11px;color:#15803d;font-weight:700;">Heading forward along Jl. Meruya Selatan toward UMB</div>
+          </div>
+        </div>
+        <button id="cms-step-bike-btn" type="button" style="background:#1c1917;color:#fff;border:none;padding:7px 11px;border-radius:10px;font-size:11px;font-weight:800;cursor:pointer;">Move Bike +20%</button>
+      </div>
+
+      <div id="cms-rider-chat-box" style="display:none;margin-top:10px;padding:12px;border-radius:14px;background:#f0f9ff;border:1px solid #bae6fd;">
+        <div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:6px;">Chat with Rider (Rizky · Grab Delivery)</div>
+        <div id="cms-rider-chat-log" style="max-height:130px;overflow-y:auto;font-size:12px;space-y:4px;margin-bottom:8px;">
+          <div style="padding:6px 8px;background:#fff;border-radius:8px;margin-bottom:5px;"><strong>Rizky:</strong> Halo kak! Saya sedang menuju Jl. Meruya Selatan / Kampus UMB, kabari kalau sudah di gerbang atau lobby ya.</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input id="cms-rider-msg-input" type="text" placeholder="Ask rider arrival time or gate spot..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #7dd3fc;background:#fff;font-size:12px;" />
+          <button id="cms-send-rider-msg" type="button" style="padding:8px 12px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Send</button>
+        </div>
+      </div>
+    `;
+    mapHeading.parentElement.appendChild(panel);
+
+    const startPt = [-6.2088, 106.7342]; // Kost Meruya Selatan area
+    const midPt   = [-6.2096, 106.7368]; // Jl. Meruya Selatan intersection
+    const endPt   = [-6.2098, 106.7390]; // Universitas Mercu Buana, Jl. Meruya Selatan No. 1
+    let progress = 0.25;
+
+    function interp(a, b, t) {
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+
+    let map, bikeMarker;
+    if (window.L) {
+      map = L.map("cms-leaflet-map").setView(midPt, 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+      L.polyline([startPt, midPt, endPt], { color: "#16a34a", weight: 5 }).addTo(map);
+      L.marker(startPt).addTo(map).bindPopup("Kost / Seller (Meruya Selatan)");
+      L.marker(endPt).addTo(map).bindPopup("Universitas Mercu Buana · Jl. Meruya Selatan No. 1");
+
+      const bikeIcon = L.divIcon({
+        className: "cms-front-bike-icon",
+        html: `<div style="background:#15803d;color:#fff;border:2px solid #fff;border-radius:999px;padding:4px 7px;font-size:11px;font-weight:800;box-shadow:0 4px 10px rgba(0,0,0,0.3);white-space:nowrap;">🛵 Front</div>`,
+        iconSize: [54, 26],
+        iconAnchor: [27, 13]
+      });
+      const pos = progress <= 0.5 ? interp(startPt, midPt, progress * 2) : interp(midPt, endPt, (progress - 0.5) * 2);
+      bikeMarker = L.marker(pos, { icon: bikeIcon }).addTo(map);
+    } else {
+      document.getElementById("cms-leaflet-map").innerHTML = `<div style="padding:16px;font-size:12px;color:#334155;">Map tiles loading... Route: Kost Meruya Selatan → Jl. Meruya Selatan → Universitas Mercu Buana (Jl. Meruya Selatan No. 1, Jakarta Barat).</div>`;
+    }
+
+    function updateBike() {
+      const pct = Math.round(progress * 100);
+      const pos = progress <= 0.5 ? interp(startPt, midPt, progress * 2) : interp(midPt, endPt, (progress - 0.5) * 2);
+      if (bikeMarker) bikeMarker.setLatLng(pos);
+      if (map) map.panTo(pos);
+      const st = document.getElementById("cms-map-status-line");
+      if (st) {
+        st.textContent = pct >= 100
+          ? "Arrived at Universitas Mercu Buana (Jl. Meruya Selatan No. 1)!"
+          : `Progress ${pct}% · Front-facing rider moving along Jl. Meruya Selatan`;
+      }
+    }
+
+    document.getElementById("cms-step-bike-btn").addEventListener("click", () => {
+      progress = Math.min(1, progress + 0.2);
+      updateBike();
+      pushNotification("Rider Position Updated", `Bike is now ${Math.round(progress * 100)}% along the route to UMB.`);
+    });
+
+    document.getElementById("cms-toggle-rider-chat").addEventListener("click", () => {
+      const chatBox = document.getElementById("cms-rider-chat-box");
+      chatBox.style.display = chatBox.style.display === "none" ? "block" : "none";
+    });
+
+    document.getElementById("cms-send-rider-msg").addEventListener("click", () => {
+      const inp = document.getElementById("cms-rider-msg-input");
+      const msg = (inp.value || "").trim();
+      if (!msg) return;
+      const log = document.getElementById("cms-rider-chat-log");
+      log.innerHTML += `<div style="padding:6px 8px;background:#dcfce7;border-radius:8px;margin-bottom:5px;text-align:right;"><strong>You:</strong> ${escapeText(msg)}</div>`;
+      log.innerHTML += `<div style="padding:6px 8px;background:#fff;border-radius:8px;margin-bottom:5px;"><strong>Rizky (Rider):</strong> Siap kak, pesan diterima! Estimasi tiba sebentar lagi.</div>`;
+      inp.value = "";
+      log.scrollTop = log.scrollHeight;
+      pushNotification("Message Sent to Rider", msg);
+    });
+  }
+
+  // Restore 5-Star Reviews Showcase & AI Support Agent Bot
+  function ensureReviewsAndAiBot() {
+    if (!document.getElementById("cms-reviews-section")) {
+      const rev = document.createElement("div");
+      rev.id = "cms-reviews-section";
+      rev.style.cssText = "margin:18px auto;max-width:1100px;background:#fff;border:1px solid #e7e5e4;border-radius:20px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,0.04);";
+      rev.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#d97706;text-transform:uppercase;">Student Reviews &amp; Ratings</div>
+            <div style="font-size:16px;font-weight:800;color:#1c1917;">★★★★★ 4.9 / 5.0 · How CampusMeal Share Helps Students</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;font-size:12px;color:#44403c;">
+          <div style="padding:12px;border-radius:14px;background:#fafaf9;border:1px solid #e7e5e4;">
+            <div style="font-weight:800;color:#f59e0b;">★★★★★ · Extra Food Saved</div>
+            <p style="margin-top:4px;">Students share extra home-cooked portions instead of wasting food or paying high outside prices.</p>
+          </div>
+          <div style="padding:12px;border-radius:14px;background:#fafaf9;border:1px solid #e7e5e4;">
+            <div style="font-weight:800;color:#f59e0b;">★★★★★ · Enjoyed Fresh Meals</div>
+            <p style="margin-top:4px;">Classmates loved the warm homemade meals, clear ratings, and fast campus pickup or rider delivery.</p>
+          </div>
+          <div style="padding:12px;border-radius:14px;background:#fafaf9;border:1px solid #e7e5e4;">
+            <div style="font-weight:800;color:#f59e0b;">★★★★★ · Easy Payments &amp; Alerts</div>
+            <p style="margin-top:4px;">Choose GoPay, QRIS, OVO, DANA, or VA, confirm amount with a receipt, and get notifications on every step.</p>
+          </div>
+        </div>`;
+      const mainEl = document.querySelector("main") || document.body;
+      mainEl.appendChild(rev);
+    }
+
+    if (!document.getElementById("cms-ai-bot-fab")) {
+      const fab = document.createElement("button");
+      fab.id = "cms-ai-bot-fab";
+      fab.type = "button";
+      fab.textContent = "🤖 AI Support";
+      fab.style.cssText = "position:fixed;bottom:24px;right:16px;z-index:9985;background:#ea580c;color:#fff;border:none;border-radius:999px;padding:11px 16px;font-size:12px;font-weight:800;box-shadow:0 12px 26px rgba(234,88,12,0.35);cursor:pointer;";
+      document.body.appendChild(fab);
+
+      const modal = document.createElement("div");
+      modal.id = "cms-ai-bot-modal";
+      modal.style.cssText = "display:none;position:fixed;bottom:76px;right:16px;z-index:9995;width:min(92vw,360px);background:#fff;border:1.5px solid #ea580c;border-radius:20px;overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,0.28);";
+      modal.innerHTML = `
+        <div style="background:#1c1917;color:#fff;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;font-weight:800;">🤖 CampusMeal Support Agent AI</span>
+          <button id="cms-close-ai-bot" type="button" style="background:#292524;color:#fff;border:none;border-radius:8px;padding:3px 8px;font-size:11px;cursor:pointer;">✕</button>
+        </div>
+        <div id="cms-ai-chat-history" style="padding:12px;max-height:220px;overflow-y:auto;font-size:12px;background:#fafaf9;">
+          <div style="padding:8px 10px;background:#fff;border:1px solid #e7e5e4;border-radius:10px;margin-bottom:6px;">
+            <strong>Support AI:</strong> Ask me about posting meals, GoPay/payment receipts, rider chat/call, live map routes, or permissions!
+          </div>
+        </div>
+        <div style="padding:10px;background:#fff;border-top:1px solid #e7e5e4;display:flex;gap:6px;">
+          <input id="cms-ai-question" type="text" placeholder="Ask Support AI..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #d6d3d1;font-size:12px;" />
+          <button id="cms-ai-send" type="button" style="padding:8px 12px;border-radius:10px;border:none;background:#ea580c;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Ask</button>
+        </div>`;
+      document.body.appendChild(modal);
+
+      fab.onclick = () => { modal.style.display = modal.style.display === "none" ? "block" : "none"; };
+      document.getElementById("cms-close-ai-bot").onclick = () => { modal.style.display = "none"; };
+      document.getElementById("cms-ai-send").onclick = () => {
+        const qInput = document.getElementById("cms-ai-question");
+        const q = (qInput.value || "").trim();
+        if (!q) return;
+        const hist = document.getElementById("cms-ai-chat-history");
+        const ql = q.toLowerCase();
+        let ans = "You can post meals on Seller Page, pay with GoPay/QRIS/OVO/DANA/VA and view receipts under Vouchers & Pay, and track or chat/call your rider on Live Map.";
+        if (ql.includes("gopay") || ql.includes("pay") || ql.includes("receipt")) {
+          ans = "Select GoPay (or another payment option), enter your account/phone number and the money amount, then tap Confirm Payment to generate a receipt.";
+        } else if (ql.includes("map") || ql.includes("grab") || ql.includes("rider") || ql.includes("call")) {
+          ans = "On Live Map, use Move Bike +20% to advance the front-facing rider toward Universitas Mercu Buana, or tap Chat Rider / Call Rider.";
+        } else if (ql.includes("perm") || ql.includes("camera") || ql.includes("notif")) {
+          ans = "Camera, location, media, and notification permissions are enabled in the manifest/activity, and alerts appear for posting, selling, paying, and delivery.";
+        }
+        hist.innerHTML += `<div style="padding:7px 10px;background:#ffedd5;border-radius:10px;margin-bottom:6px;text-align:right;"><strong>You:</strong> ${escapeText(q)}</div>`;
+        hist.innerHTML += `<div style="padding:7px 10px;background:#fff;border:1px solid #e7e5e4;border-radius:10px;margin-bottom:6px;"><strong>Support AI:</strong> ${escapeText(ans)}</div>`;
+        qInput.value = "";
+        hist.scrollTop = hist.scrollHeight;
+      };
+    }
+  }
+
+  window.__cmsNotify = pushNotification;
+
+  function bootEnhancements() {
+    renderNotificationBellAndPanel();
+    enhancePaymentBox();
+    enhanceLiveMapAndRider();
+    ensureReviewsAndAiBot();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootEnhancements);
+  } else {
+    bootEnhancements();
+  }
+  setInterval(() => {
+    enhancePaymentBox();
+    enhanceLiveMapAndRider();
+    ensureReviewsAndAiBot();
+  }, 1500);
+})();
+</script>
+
 </body>
 </html>
