@@ -1134,9 +1134,11 @@
   </script>
 
 <style id="cms-clean-view-style">
-  .cms-auth-hidden {
+  .cms-auth-gone {
     display: none !important;
     visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
     height: 0 !important;
     min-height: 0 !important;
     max-height: 0 !important;
@@ -1145,30 +1147,32 @@
     overflow: hidden !important;
     pointer-events: none !important;
     position: fixed !important;
-    left: -9999px !important;
-    top: -9999px !important;
+    left: -99999px !important;
+    top: -99999px !important;
+    z-index: -9999 !important;
   }
-  .cms-app-hidden {
+  .cms-app-gone {
     display: none !important;
     visibility: hidden !important;
+    opacity: 0 !important;
     pointer-events: none !important;
   }
-  #auth-gate:not(.cms-auth-hidden) {
+  #auth-gate:not(.cms-auth-gone) {
     min-height: 100vh;
     width: 100%;
     padding: 24px 16px 64px 16px;
     box-sizing: border-box;
   }
-  #auth-gate:not(.cms-auth-hidden) .cms-tab-ai-widget,
-  #auth-gate:not(.cms-auth-hidden) #cms-reviews-card,
-  #auth-gate:not(.cms-auth-hidden) #cms-quick-student-enter {
+  #auth-gate:not(.cms-auth-gone) .cms-tab-ai-widget,
+  #auth-gate:not(.cms-auth-gone) #cms-reviews-card,
+  #auth-gate:not(.cms-auth-gone) #cms-quick-student-enter {
     display: none !important;
   }
 </style>
 
 <script id="cms-final-clean-agent">
 (function () {
-  const OPENROUTER_KEY = "["sk-or-v1-","c217856bf29093896ff956b6b555fac24df2b2d3e2001d2736ec2b3bcb732dfa"].join("")";
+  const OPENROUTER_KEY = ["sk-or-v1-", "c217856bf29093896ff956b6b555fac24df2b2d3e2001d2736ec2b3bcb732dfa"].join("");
   const OPENROUTER_MODEL = "openrouter/free";
   const SESSION_KEY = "cms_logged_in_session_v1";
   const NOTIF_KEY = "cms_strict_notifs_v1";
@@ -1191,34 +1195,44 @@
   let receipts = loadJson(PAY_KEY, []);
   let selectedMethod = "GoPay";
   let bikePct = 20;
+  let lastLoggedInState = null;
 
-  function applyAuthScreenSeparation(forceScrollTop) {
+  function isAuthenticated() {
+    const s = loadJson(SESSION_KEY, null);
+    return Boolean(s && s.signedIn);
+  }
+
+  function enforceViewSwitch(forceScroll) {
     const authGate = document.getElementById("auth-gate");
     const mainApp = document.getElementById("main-app");
     const session = loadJson(SESSION_KEY, null);
-    const isLoggedIn = Boolean(session && session.signedIn);
+    const loggedIn = Boolean(session && session.signedIn);
 
     if (authGate) {
-      if (isLoggedIn) {
-        authGate.classList.add("hidden", "cms-auth-hidden");
+      if (loggedIn) {
+        authGate.classList.add("hidden", "cms-auth-gone");
         authGate.setAttribute("aria-hidden", "true");
+        authGate.style.display = "none";
       } else {
-        authGate.classList.remove("hidden", "cms-auth-hidden");
+        authGate.classList.remove("hidden", "cms-auth-gone");
         authGate.removeAttribute("aria-hidden");
+        authGate.style.display = "";
       }
     }
 
     if (mainApp) {
-      if (isLoggedIn) {
-        mainApp.classList.remove("hidden", "cms-app-hidden");
+      if (loggedIn) {
+        mainApp.classList.remove("hidden", "cms-app-gone");
         mainApp.removeAttribute("aria-hidden");
+        mainApp.style.display = "block";
         const sub = document.getElementById("user-sub");
         if (sub && session.nim) {
           sub.textContent = `${session.name || "Mahasiswa UMB"} · NIM ${session.nim} · Meruya Selatan`;
         }
       } else {
-        mainApp.classList.add("hidden", "cms-app-hidden");
+        mainApp.classList.add("hidden", "cms-app-gone");
         mainApp.setAttribute("aria-hidden", "true");
+        mainApp.style.display = "none";
       }
     }
 
@@ -1226,47 +1240,52 @@
     const aiWin = document.getElementById("cms-support-win");
     const alertPill = document.getElementById("cms-alert-pill");
     const alertDrawer = document.getElementById("cms-alert-drawer");
-    if (!isLoggedIn) {
-      if (aiFab) aiFab.classList.add("cms-app-hidden");
-      if (aiWin) aiWin.classList.add("cms-app-hidden");
-      if (alertPill) alertPill.classList.add("cms-app-hidden");
-      if (alertDrawer) alertDrawer.classList.add("cms-app-hidden");
+
+    if (!loggedIn) {
+      if (aiFab) aiFab.classList.add("cms-app-gone");
+      if (aiWin) aiWin.classList.add("cms-app-gone");
+      if (alertPill) alertPill.classList.add("cms-app-gone");
+      if (alertDrawer) alertDrawer.classList.add("cms-app-gone");
     } else {
-      if (aiFab) aiFab.classList.remove("cms-app-hidden");
-      if (alertPill) alertPill.classList.remove("cms-app-hidden");
-      if (alertDrawer) alertDrawer.classList.remove("cms-app-hidden");
+      if (aiFab) aiFab.classList.remove("cms-app-gone");
+      if (alertPill) alertPill.classList.remove("cms-app-gone");
+      if (alertDrawer) alertDrawer.classList.remove("cms-app-gone");
     }
 
-    if (forceScrollTop && isLoggedIn) {
+    const transitionedToApp = loggedIn && lastLoggedInState !== true;
+    lastLoggedInState = loggedIn;
+
+    if (forceScroll || transitionedToApp) {
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
     }
   }
 
-  function completeLogin(nimVal, nameVal) {
+  function switchIntoApp(nimVal, nameVal) {
     const cleanNim = (nimVal || "43125010351").trim() || "43125010351";
     const cleanName = (nameVal || "Mahasiswa UMB").trim() || "Mahasiswa UMB";
     saveJson(SESSION_KEY, { signedIn: true, nim: cleanNim, name: cleanName });
-    applyAuthScreenSeparation(true);
     if (typeof window.renderMeals === "function") window.renderMeals();
     if (typeof window.renderBagBadge === "function") window.renderBagBadge();
     if (typeof window.openPage === "function") window.openPage("buyer");
-    setTimeout(() => applyAuthScreenSeparation(true), 40);
+    enforceViewSwitch(true);
+    setTimeout(() => enforceViewSwitch(true), 50);
+    setTimeout(() => enforceViewSwitch(true), 200);
   }
 
-  function logoutToAuth() {
+  function switchOutToAuth() {
     try { localStorage.removeItem(SESSION_KEY); } catch {}
-    applyAuthScreenSeparation(false);
-    window.scrollTo(0, 0);
+    lastLoggedInState = false;
+    enforceViewSwitch(true);
   }
 
-  function wireAuthScreen() {
+  function wireAuthAndNavigation() {
     const authGate = document.getElementById("auth-gate");
     if (authGate) {
       authGate.querySelectorAll("button, a").forEach(btn => {
-        if (btn.dataset.cmsAuthBound === "1") return;
-        btn.dataset.cmsAuthBound = "1";
+        if (btn.dataset.cmsAuthWired === "1") return;
+        btn.dataset.cmsAuthWired = "1";
         const txt = (btn.textContent || "").trim().toLowerCase();
         btn.addEventListener("click", (e) => {
           if (txt === "register" || txt.startsWith("register ")) {
@@ -1279,25 +1298,33 @@
             if (h) h.textContent = "Student Sign In";
             return;
           }
-          if (txt.includes("enter") || txt.includes("google") || txt.includes("login") || txt.includes("submit") || txt.includes("create account")) {
+          if (
+            txt.includes("enter") ||
+            txt.includes("google") ||
+            txt.includes("login") ||
+            txt.includes("log in") ||
+            txt.includes("sign in") ||
+            txt.includes("submit") ||
+            txt.includes("create account")
+          ) {
             e.preventDefault();
             e.stopPropagation();
             const nimEl = authGate.querySelector('input[id*="nim" i], input[name*="nim" i], input[type="text"]');
             const nameEl = authGate.querySelector('input[id*="name" i], input[name*="name" i]');
-            completeLogin(nimEl ? nimEl.value : "43125010351", nameEl ? nameEl.value : "Mahasiswa UMB");
+            switchIntoApp(nimEl ? nimEl.value : "43125010351", nameEl ? nameEl.value : "Mahasiswa UMB");
           }
         }, true);
       });
 
       authGate.querySelectorAll("form").forEach(form => {
-        if (form.dataset.cmsFormBound === "1") return;
-        form.dataset.cmsFormBound = "1";
+        if (form.dataset.cmsFormWired === "1") return;
+        form.dataset.cmsFormWired = "1";
         form.addEventListener("submit", (e) => {
           e.preventDefault();
           e.stopPropagation();
           const nimEl = form.querySelector('input[id*="nim" i], input[name*="nim" i], input[type="text"]');
           const nameEl = form.querySelector('input[id*="name" i], input[name*="name" i]');
-          completeLogin(nimEl ? nimEl.value : "43125010351", nameEl ? nameEl.value : "Mahasiswa UMB");
+          switchIntoApp(nimEl ? nimEl.value : "43125010351", nameEl ? nameEl.value : "Mahasiswa UMB");
         }, true);
       });
     }
@@ -1305,20 +1332,25 @@
     const mainApp = document.getElementById("main-app");
     if (mainApp) {
       mainApp.querySelectorAll("button, a").forEach(btn => {
-        if (btn.dataset.cmsExitBound === "1") return;
-        if ((btn.textContent || "").trim().toLowerCase() === "exit") {
-          btn.dataset.cmsExitBound = "1";
+        if (btn.dataset.cmsNavWired === "1") return;
+        btn.dataset.cmsNavWired = "1";
+        const low = (btn.textContent || "").trim().toLowerCase();
+        if (low === "exit" || low === "logout" || low === "sign out") {
           btn.addEventListener("click", () => {
-            setTimeout(logoutToAuth, 50);
+            setTimeout(switchOutToAuth, 40);
+          }, true);
+        } else {
+          btn.addEventListener("click", () => {
+            setTimeout(() => enforceViewSwitch(false), 60);
           }, true);
         }
       });
     }
   }
 
+  // Strict notifications ONLY for: Payment, Ordering, Receiving, Uploading
   function renderAlertDrawer() {
-    const session = loadJson(SESSION_KEY, null);
-    if (!session || !session.signedIn) return;
+    if (!isAuthenticated()) return;
 
     let drawer = document.getElementById("cms-alert-drawer");
     if (!drawer) {
@@ -1353,9 +1385,7 @@
 
   function triggerStrictNotification(category, body) {
     const validCategories = ["Payment", "Ordering", "Receiving", "Uploading"];
-    if (!validCategories.includes(category)) return;
-    const session = loadJson(SESSION_KEY, null);
-    if (!session || !session.signedIn) return;
+    if (!validCategories.includes(category) || !isAuthenticated()) return;
 
     const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     alerts.unshift({ category, body, time });
@@ -1426,6 +1456,7 @@
   }
 
   function mountPaymentWorkflow() {
+    if (!isAuthenticated()) return;
     const allEls = Array.from(document.querySelectorAll("h1,h2,h3,h4,button,div"));
     const payAnchor = allEls.find(el => el.children.length === 0 && /payment method selection/i.test((el.textContent || "").trim()));
     if (!payAnchor) return;
@@ -1499,6 +1530,7 @@
   }
 
   function mountGoogleAndStreetMap() {
+    if (!isAuthenticated()) return;
     const headings = Array.from(document.querySelectorAll("h1,h2,h3,h4"));
     const target = headings.find(h => /delivery to universitas mercu buana|live map/i.test((h.textContent || "").trim()));
     if (!target) return;
@@ -1614,8 +1646,7 @@
 
   function mountReviewsAndAiAgent() {
     const mainApp = document.getElementById("main-app");
-    const session = loadJson(SESSION_KEY, null);
-    if (!session || !session.signedIn || !mainApp) return;
+    if (!isAuthenticated() || !mainApp) return;
 
     if (!document.getElementById("cms-reviews-card")) {
       const card = document.createElement("div");
@@ -1751,8 +1782,8 @@
   }
 
   function boot() {
-    applyAuthScreenSeparation(false);
-    wireAuthScreen();
+    enforceViewSwitch(false);
+    wireAuthAndNavigation();
     renderAlertDrawer();
     mountPaymentWorkflow();
     mountGoogleAndStreetMap();
@@ -1764,8 +1795,10 @@
   } else {
     boot();
   }
-  setInterval(() => applyAuthScreenSeparation(false), 400);
-  setInterval(boot, 1200);
+  window.addEventListener("hashchange", () => enforceViewSwitch(true));
+  window.addEventListener("popstate", () => enforceViewSwitch(true));
+  setInterval(() => enforceViewSwitch(false), 250);
+  setInterval(boot, 1000);
 })();
 </script>
 
