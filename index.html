@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusMeal Share — Universitas Mercu Buana</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #FAF7F2;
+      --ink-primary: #1B1612;
+      --umb-blue: #0D5BD7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-header {
+      background: rgba(250, 247, 242, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -10px rgba(27, 22, 18, 0.14);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Banner -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. SIGN-IN & REGISTRATION GATE                                      -->
+  <!-- ===================================================================== -->
+  <section id="auth-gate" class="min-h-screen flex items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-[#071936] via-[#0B2554] to-[#14110F] text-white">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <!-- Brand Showcase -->
+      <div class="lg:col-span-7 bg-[#0A1F44]/90 border border-blue-400/20 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+        <div>
+          <div class="flex items-center gap-3.5 mb-6">
+            <!-- HD 3D Three-Blade Blue Emblem -->
+            <div class="w-14 h-14 rounded-2xl bg-black/60 border border-blue-300/30 flex items-center justify-center shadow-lg shrink-0">
+              <svg class="w-10 h-10" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg" aria-label="CampusMeal HD Emblem">
+                <defs>
+                  <linearGradient id="bladeL" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#4CC9F0" />
+                    <stop offset="50%" stop-color="#1D6FE8" />
+                    <stop offset="100%" stop-color="#072252" />
+                  </linearGradient>
+                  <linearGradient id="bladeC" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#60A5FA" />
+                    <stop offset="55%" stop-color="#1456C7" />
+                    <stop offset="100%" stop-color="#05193B" />
+                  </linearGradient>
+                  <linearGradient id="bladeR" x1="1" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38BDF8" />
+                    <stop offset="55%" stop-color="#1148B0" />
+                    <stop offset="100%" stop-color="#041430" />
+                  </linearGradient>
+                </defs>
+                <path d="M42 26 C31 44, 19 52, 19 77 C19 105, 32 121, 46 125 C39 110, 38 85, 42 26 Z" fill="url(#bladeL)" stroke="#93C5FD" stroke-width="1.2" />
+                <path d="M63 8 C53 32, 46 46, 46 78 C46 109, 52 125, 60 129 C68 125, 74 109, 74 78 C74 52, 66 33, 63 8 Z" fill="url(#bladeC)" stroke="#BFDBFE" stroke-width="1.2" />
+                <path d="M78 28 C82 82, 81 109, 74 125 C88 121, 101 105, 101 77 C101 52, 88 44, 78 28 Z" fill="url(#bladeR)" stroke="#93C5FD" stroke-width="1.2" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display text-xl sm:text-2xl font-extrabold text-white">CampusMeal Share</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">Mercu Buana</span>
+              </div>
+              <p class="text-xs text-blue-100/80">Universitas Mercu Buana · Jl. Meruya Selatan No. 1, Jakarta Barat</p>
+            </div>
+          </div>
+
+          <h1 class="font-display text-3xl sm:text-4xl font-extrabold leading-tight mb-3">
+            Separate Buyer &amp; Seller spaces, <span class="text-sky-300">real vouchers</span>, and live campus delivery.
+          </h1>
+          <p class="text-xs sm:text-sm text-blue-100/85 leading-relaxed mb-6">
+            Buy fresh student and homemade meals with active vouchers, or open the dedicated Seller page with 6 food photo presets (including Indomie), live camera capture, and On Sale / Low Stock / Sold Out controls.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 pt-4 border-t border-white/10 text-xs">
+          <div class="bg-white/5 rounded-2xl p-3">
+            <p class="font-extrabold text-amber-300 text-base">6 Presets</p>
+            <p class="text-blue-100/75 text-[11px]">Indomie &amp; Camera Ready</p>
+          </div>
+          <div class="bg-white/5 rounded-2xl p-3">
+            <p class="font-extrabold text-emerald-300 text-base">Vouchers</p>
+            <p class="text-blue-100/75 text-[11px]">Instant Order Discounts</p>
+          </div>
+          <div class="bg-white/5 rounded-2xl p-3">
+            <p class="font-extrabold text-sky-300 text-base">Forward Map</p>
+            <p class="text-blue-100/75 text-[11px]">Meruya Selatan Route</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auth Form -->
+      <div class="lg:col-span-5 bg-[#FAF7F2] text-stone-900 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+        <div>
+          <div class="grid grid-cols-2 bg-stone-200 p-1 rounded-2xl mb-5">
+            <button id="auth-tab-signin" type="button" onclick="setAuthMode('signin')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-stone-900 shadow-xs cursor-pointer">Sign In</button>
+            <button id="auth-tab-signup" type="button" onclick="setAuthMode('signup')" class="py-2 rounded-xl text-xs font-bold text-stone-600 cursor-pointer">Register</button>
+          </div>
+
+          <h2 id="auth-title" class="font-display text-2xl font-extrabold text-stone-900 mb-1">Student Sign In</h2>
+          <p class="text-xs text-stone-600 mb-4">Enter your Student ID (NIM) &amp; password or continue with Google.</p>
+
+          <button type="button" onclick="continueGoogle()" class="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-stone-50 border border-stone-300 text-xs sm:text-sm font-bold text-stone-900 flex items-center justify-center gap-2.5 mb-4 cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.75 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.21z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29A11.93 11.93 0 0 0 0 12c0 1.94.47 3.76 1.29 5.38l3.99-3.14z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <form onsubmit="submitAuth(event)" class="space-y-3">
+            <div id="signup-name-wrap" class="hidden">
+              <label class="block text-xs font-bold text-stone-700 mb-1">Full Name</label>
+              <input id="auth-name" type="text" placeholder="Your Full Name" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1">Student ID (NIM)</label>
+              <input id="auth-nim" type="text" required value="43125010351" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1">Password</label>
+              <input id="auth-pass" type="password" required value="MercuBuana2026!" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm shadow-lg transition cursor-pointer">
+              Enter CampusMeal Share
+            </button>
+          </form>
+        </div>
+        <p class="text-[11px] text-stone-500 mt-4 pt-3 border-t border-stone-200">
+          Universitas Mercu Buana · Meruya Selatan, West Jakarta
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN APP SHELL (SEPARATE BUYER, SELLER, MAP & PAYMENT PAGES)      -->
+  <!-- ===================================================================== -->
+  <div id="main-app" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 glass-header border-b border-stone-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-black border border-blue-400/30 flex items-center justify-center shrink-0">
+            <svg class="w-7 h-7" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+              <path d="M42 26 C31 44, 19 52, 19 77 C19 105, 32 121, 46 125 C39 110, 38 85, 42 26 Z" fill="#2563EB" stroke="#93C5FD" stroke-width="1.2" />
+              <path d="M63 8 C53 32, 46 46, 46 78 C46 109, 52 125, 60 129 C68 125, 74 109, 74 78 C74 52, 66 33, 63 8 Z" fill="#1D4ED8" stroke="#BFDBFE" stroke-width="1.2" />
+              <path d="M78 28 C82 82, 81 109, 74 125 C88 121, 101 105, 101 77 C101 52, 88 44, 78 28 Z" fill="#1E40AF" stroke="#93C5FD" stroke-width="1.2" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <p class="font-display font-extrabold text-sm sm:text-base text-stone-900 truncate">CampusMeal Share</p>
+            <p id="user-sub" class="text-[11px] text-stone-500 truncate">NIM 43125010351 · Meruya Selatan</p>
+          </div>
+        </div>
+
+        <!-- Separate Page Tabs (Buyer vs Seller vs Map vs Vouchers & Pay) -->
+        <nav class="hidden md:flex items-center gap-1 bg-stone-200/75 p-1 rounded-2xl">
+          <button data-page="buyer" onclick="openPage('buyer')" class="page-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-white text-stone-900 shadow-xs cursor-pointer">Buyer Page</button>
+          <button data-page="seller" onclick="openPage('seller')" class="page-tab px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-600 cursor-pointer">Seller Page</button>
+          <button data-page="map" onclick="openPage('map')" class="page-tab px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-600 cursor-pointer">Live Map</button>
+          <button data-page="pay" onclick="openPage('pay')" class="page-tab px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-600 cursor-pointer">Vouchers &amp; Pay</button>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openBag()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+            <span>Order Bag</span>
+            <span id="bag-count" class="px-1.5 py-0.5 rounded-full bg-white text-amber-700 text-[11px]">0</span>
+          </button>
+          <button type="button" onclick="signOut()" class="px-3 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-bold cursor-pointer">Exit</button>
+        </div>
+      </div>
+
+      <!-- Mobile Page Switcher -->
+      <div class="md:hidden border-t border-stone-200 bg-[#FAF7F2] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-page="buyer" onclick="openPage('buyer')" class="page-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-900 text-white cursor-pointer">Buyer Page</button>
+        <button data-page="seller" onclick="openPage('seller')" class="page-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-stone-700 border border-stone-200 cursor-pointer">Seller Page</button>
+        <button data-page="map" onclick="openPage('map')" class="page-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-stone-700 border border-stone-200 cursor-pointer">Live Map</button>
+        <button data-page="pay" onclick="openPage('pay')" class="page-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-stone-700 border border-stone-200 cursor-pointer">Vouchers &amp; Pay</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+      <!-- =============================================================== -->
+      <!-- PAGE A: DEDICATED BUYER MARKETPLACE & VOUCHER PICKER            -->
+      <!-- =============================================================== -->
+      <section id="page-buyer" class="space-y-6">
+        <div class="bg-gradient-to-r from-[#092554] to-[#0F3D8A] text-white rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Buyer Dashboard · Universitas Mercu Buana</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold mt-1">Browse Student &amp; Campus Meals</h2>
+            <p class="text-xs sm:text-sm text-blue-100/85 mt-1">Select a voucher, filter meals, add items to your bag, and track your rider moving forward to Meruya Selatan.</p>
+          </div>
+          <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 min-w-[240px]">
+            <label class="block text-[11px] font-bold text-sky-200 mb-1">Active Buyer Voucher</label>
+            <select id="buyer-voucher-select" onchange="setVoucher(this.value)" class="w-full px-3 py-2 rounded-xl bg-stone-950 text-white text-xs font-bold border border-white/20">
+              <option value="NONE">No Voucher Selected</option>
+              <option value="UMBHEMAT3">UMBHEMAT3 — Save Rp 3.000 (Min Rp 10.000)</option>
+              <option value="SARAPAN5">SARAPAN5 — Save Rp 5.000 (Min Rp 12.000)</option>
+              <option value="ONGKIR4">ONGKIR4 — Delivery Discount Rp 4.000</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="bg-white rounded-3xl p-4 border border-stone-200 flex flex-col sm:flex-row gap-3">
+          <input id="buyer-search" type="text" oninput="renderMeals()" placeholder="Search Indomie, Nasi Goreng, Ayam Geprek, bowl..." class="flex-1 px-4 py-2.5 rounded-2xl bg-stone-50 border border-stone-200 text-sm" />
+          <select id="buyer-status-filter" onchange="renderMeals()" class="px-4 py-2.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-bold">
+            <option value="ALL">All Statuses</option>
+            <option value="ON_SALE">On Sale Only</option>
+            <option value="LOW_STOCK">Low Stock</option>
+            <option value="SOLD">Sold Out</option>
+          </select>
+        </div>
+
+        <div id="buyer-meals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- PAGE B: DEDICATED SELLER STUDIO (6 PRESETS INCL. INDOMIE + CAM) -->
+      <!-- =============================================================== -->
+      <section id="page-seller" class="hidden space-y-6">
+        <div class="bg-[#1B1612] text-white rounded-3xl p-6 sm:p-8 shadow-lg">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Seller Dashboard · Dedicated Listing Studio</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold mt-1">Post Meals with 6 Photo Presets or Live Camera</h2>
+          <p class="text-xs sm:text-sm text-stone-300 mt-1">Buying is separate on the Buyer Page. Here you can pick one of 6 food presets (including Indomie Goreng Spesial), snap a photo with your camera, and set On Sale, Low Stock, or Sold Out.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form onsubmit="publishSellerMeal(event)" class="lg:col-span-7 bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1">Meal Name *</label>
+                <input id="seller-title" type="text" required value="Indomie Goreng Spesial Telur &amp; Cabai" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1">Price (Rp) *</label>
+                <input id="seller-price" type="number" required min="2000" step="500" value="12000" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm font-bold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1">Availability Status *</label>
+                <select id="seller-status" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm font-bold">
+                  <option value="ON_SALE">On Sale</option>
+                  <option value="LOW_STOCK">Low Stock</option>
+                  <option value="SOLD">Sold Out</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1">Pickup / Delivery Spot *</label>
+                <input id="seller-spot" type="text" required value="UMB Meruya Gate · Kost Meruya Selatan" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm" />
+              </div>
+            </div>
+
+            <!-- 6 Seller Photo Presets (Including Indomie) -->
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-2">Choose 1 of 6 Food Photo Presets (Includes Indomie)</label>
+              <div id="six-presets-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Camera Capture + Photo File Input -->
+            <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-stone-900">Take a Picture of Your Meal Before Uploading</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="openCameraModal()" class="px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold cursor-pointer">Open Camera</button>
+                  <label class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 text-xs font-bold cursor-pointer">
+                    <span>Gallery / Cam File</span>
+                    <input type="file" accept="image/*" capture="environment" onchange="handleFilePhoto(event)" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <p class="text-[11px] text-stone-500">Use Open Camera for a live snapshot or Gallery / Cam File to pick or snap a meal photo directly.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1">Description &amp; Topping Details</label>
+              <textarea id="seller-desc" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-stone-50 border border-stone-300 text-sm">Freshly cooked Indomie Goreng with sunny-side egg, crispy shallots, and chili slices.</textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+              Publish Listing to Buyer Page
+            </button>
+          </form>
+
+          <!-- Seller Live Preview & Quick Manage -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-stone-400 mb-2">Selected Meal Photo Preview</p>
+              <img id="seller-preview-img" src="" alt="Meal preview" class="w-full h-48 object-cover rounded-2xl bg-stone-100 border border-stone-200" />
+              <p id="seller-preview-caption" class="text-xs font-bold text-stone-700 mt-2">Preset: Indomie Goreng Spesial</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-2.5">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-stone-400">Quick Status Toggle for Active Meals</p>
+              <div id="seller-quick-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- PAGE C: FORWARD-MOVING LIVE MAP (MERUYA SELATAN / UMB)          -->
+      <!-- =============================================================== -->
+      <section id="page-map" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Live Courier Map · Forward Motion Only</span>
+            <h2 class="font-display text-2xl font-extrabold text-stone-900">Delivery to Universitas Mercu Buana</h2>
+            <p class="text-xs text-stone-600">Route: Kost Meruya Selatan → Jl. Meruya Selatan → Universitas Mercu Buana (Jl. Meruya Selatan No. 1, Jakarta Barat)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="map-play-btn" onclick="toggleMapPlay()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Start Forward Ride</button>
+            <button type="button" onclick="stepMapForward()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold cursor-pointer">Advance +15%</button>
+            <button type="button" onclick="resetMapForward()" class="px-3.5 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-bold cursor-pointer">New Trip (0%)</button>
+          </div>
+        </div>
+
+        <!-- Realistic Street Grid & Forward Route SVG -->
+        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-xs space-y-4">
+          <div class="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden border border-stone-300 bg-[#E9EFEA]">
+            <svg id="campus-map-svg" viewBox="0 0 800 420" class="w-full h-full">
+              <!-- City Blocks -->
+              <rect x="0" y="0" width="800" height="420" fill="#E8EEE9" />
+              <rect x="40" y="36" width="190" height="110" rx="14" fill="#DCE6DE" />
+              <rect x="270" y="36" width="230" height="110" rx="14" fill="#D5E2D8" />
+              <rect x="540" y="36" width="220" height="110" rx="14" fill="#DCE6DE" />
+              <rect x="40" y="210" width="210" height="165" rx="14" fill="#D4E3D7" />
+              <rect x="290" y="210" width="220" height="165" rx="14" fill="#E1EAE3" />
+              <!-- UMB Campus Zone -->
+              <rect x="550" y="200" width="215" height="180" rx="18" fill="#DBEAFE" stroke="#60A5FA" stroke-width="2" />
+              <text x="657" y="232" text-anchor="middle" font-size="13" font-weight="800" fill="#1E3A8A">UNIVERSITAS MERCU BUANA</text>
+              <text x="657" y="250" text-anchor="middle" font-size="10" font-weight="600" fill="#1D4ED8">Jl. Meruya Selatan No. 1</text>
+
+              <!-- Streets -->
+              <path d="M 0 175 L 800 175" stroke="#FFFFFF" stroke-width="22" />
+              <path d="M 0 175 L 800 175" stroke="#94A3B8" stroke-width="2" stroke-dasharray="10 8" />
+              <path d="M 250 0 L 250 420" stroke="#FFFFFF" stroke-width="18" />
+              <path d="M 525 0 L 525 420" stroke="#FFFFFF" stroke-width="20" />
+
+              <!-- Street Labels -->
+              <text x="140" y="165" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Jl. Meruya Selatan</text>
+              <text x="400" y="165" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Jl. Meruya Selatan Raya</text>
+              <text x="515" y="115" text-anchor="middle" font-size="10" font-weight="700" fill="#475569" transform="rotate(-90 515 115)">Jl. Kembangan Raya</text>
+
+              <!-- Forward Route Path (Pickup -> Turn -> Drop-off) -->
+              <path id="forward-route-path" d="M 95 95 L 95 175 L 525 175 L 655 295" fill="none" stroke="#16A34A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+              <!-- Start Pin -->
+              <circle cx="95" cy="95" r="10" fill="#0F172A" />
+              <text x="95" y="76" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A">Kost / Seller</text>
+
+              <!-- Destination Pin -->
+              <circle cx="655" cy="295" r="11" fill="#DC2626" />
+              <text x="655" y="322" text-anchor="middle" font-size="11" font-weight="800" fill="#991B1B">UMB Drop-off</text>
+
+              <!-- Forward-Moving Courier Bike Marker -->
+              <g id="rider-marker" transform="translate(95, 95)">
+                <circle r="17" fill="#F59E0B" stroke="#FFFFFF" stroke-width="3" />
+                <text y="5" text-anchor="middle" font-size="15">🛵</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-stone-800">
+            <span id="map-progress-label">Progress: 0% · Heading forward toward Jl. Meruya Selatan</span>
+            <span id="map-eta-label" class="text-emerald-700">Estimated Arrival: ~12 mins</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- PAGE D: DEDICATED VOUCHERS & PAYMENT METHOD PAGE                -->
+      <!-- =============================================================== -->
+      <section id="page-pay" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Vouchers &amp; Checkout Configuration</span>
+          <h2 class="font-display text-2xl font-extrabold text-stone-900 mt-1">Available Vouchers &amp; Payment Methods</h2>
+          <p class="text-xs sm:text-sm text-stone-600 mt-1">Select a voucher, pick a payment channel, and set your public merchant/creator handle for order reference. Never enter real bank or e-wallet login passwords in HTML or chat.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Vouchers List -->
+          <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-3">
+            <h3 class="font-display text-lg font-extrabold text-stone-900">Student Meal Vouchers</h3>
+            <div class="space-y-2.5">
+              <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-extrabold text-stone-900">UMBHEMAT3 · Rp 3.000 Off</p>
+                  <p class="text-[11px] text-stone-600">Applies on meals/orders from Rp 10.000</p>
+                </div>
+                <button type="button" onclick="applyVoucherAndNotify('UMBHEMAT3')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer">Use</button>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-extrabold text-stone-900">SARAPAN5 · Rp 5.000 Off</p>
+                  <p class="text-[11px] text-stone-600">Applies on orders from Rp 12.000</p>
+                </div>
+                <button type="button" onclick="applyVoucherAndNotify('SARAPAN5')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer">Use</button>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-extrabold text-stone-900">ONGKIR4 · Rp 4.000 Delivery Off</p>
+                  <p class="text-[11px] text-stone-600">Applies on courier/delivery orders</p>
+                </div>
+                <button type="button" onclick="applyVoucherAndNotify('ONGKIR4')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer">Use</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Channel & Public Handle -->
+          <div class="lg:col-span-6 bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
+            <h3 class="font-display text-lg font-extrabold text-stone-900">Payment Method Selection</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="pay-methods-list">
+              <button type="button" data-pm="QRIS" onclick="pickPayMethod('QRIS')" class="pm-btn p-3 rounded-xl border-2 border-blue-700 bg-blue-50 text-xs font-extrabold text-stone-900 cursor-pointer">QRIS</button>
+              <button type="button" data-pm="GoPay" onclick="pickPayMethod('GoPay')" class="pm-btn p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer">GoPay</button>
+              <button type="button" data-pm="OVO" onclick="pickPayMethod('OVO')" class="pm-btn p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer">OVO</button>
+              <button type="button" data-pm="DANA" onclick="pickPayMethod('DANA')" class="pm-btn p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer">DANA</button>
+              <button type="button" data-pm="Mandiri VA" onclick="pickPayMethod('Mandiri VA')" class="pm-btn p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer">Mandiri VA</button>
+              <button type="button" data-pm="BRI / BNI VA" onclick="pickPayMethod('BRI / BNI VA')" class="pm-btn p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer">BRI / BNI VA</button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1">Public Merchant / Creator Handle (No Passwords)</label>
+              <input id="public-pay-handle" type="text" value="safaritech" oninput="savePublicHandle(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm font-semibold" />
+            </div>
+
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-950">
+              Selected Channel: <strong id="selected-pm-label">QRIS</strong> · Public Handle: <strong id="selected-handle-label">safaritech</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. ORDER BAG DRAWER WITH VOUCHERS & DELIVERY OPTIONS                  -->
+  <!-- ===================================================================== -->
+  <div id="bag-drawer" class="hidden fixed inset-0 z-50 bg-black/55 flex justify-end">
+    <div class="bg-[#FAF7F2] w-full max-w-md h-full flex flex-col justify-between shadow-2xl border-l border-stone-200">
+      <div class="p-5 bg-white border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-stone-900">Your Order Bag</h3>
+          <p class="text-xs text-stone-500">Vouchers, Pickup &amp; Courier Delivery</p>
+        </div>
+        <button type="button" onclick="closeBag()" class="w-9 h-9 rounded-xl bg-stone-100 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div id="bag-items" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div class="p-5 bg-white border-t border-stone-200 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Voucher</label>
+          <select id="bag-voucher-select" onchange="setVoucher(this.value)" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs font-bold">
+            <option value="NONE">No Voucher</option>
+            <option value="UMBHEMAT3">UMBHEMAT3 (- Rp 3.000)</option>
+            <option value="SARAPAN5">SARAPAN5 (- Rp 5.000)</option>
+            <option value="ONGKIR4">ONGKIR4 (- Rp 4.000 Delivery)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Delivery Option</label>
+          <select id="bag-delivery-select" onchange="renderBag()" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs font-bold">
+            <option value="0">Campus Pickup (Rp 0)</option>
+            <option value="8000">Gojek Delivery (+ Rp 8.000)</option>
+            <option value="9000">Grab Delivery (+ Rp 9.000)</option>
+          </select>
+        </div>
+
+        <div class="text-xs space-y-1 pt-2 border-t border-stone-100">
+          <div class="flex justify-between"><span>Subtotal</span><span id="bag-sub" class="font-bold">Rp 0</span></div>
+          <div class="flex justify-between"><span>Voucher Discount</span><span id="bag-disc" class="font-bold text-emerald-700">- Rp 0</span></div>
+          <div class="flex justify-between"><span>Delivery</span><span id="bag-deliv" class="font-bold">Rp 0</span></div>
+          <div class="flex justify-between text-sm font-extrabold pt-1"><span>Total</span><span id="bag-total" class="text-amber-700">Rp 0</span></div>
+        </div>
+
+        <button type="button" onclick="confirmOrder()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm cursor-pointer">
+          Place Order &amp; Track on Map
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. LIVE CAMERA MODAL FOR SELLER MEAL PHOTOS                          -->
+  <!-- ===================================================================== -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-stone-900 text-white rounded-3xl max-w-lg w-full p-5 border border-stone-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-extrabold text-base">Take Meal Photo</h3>
+        <button type="button" onclick="closeCameraModal()" class="w-8 h-8 rounded-xl bg-stone-800 font-bold cursor-pointer">✕</button>
+      </div>
+      <video id="cam-video" autoplay playsinline class="w-full h-60 object-cover rounded-2xl bg-black"></video>
+      <canvas id="cam-canvas" class="hidden"></canvas>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="captureCameraPhoto()" class="px-4 py-2.5 rounded-2xl bg-amber-500 text-stone-950 font-extrabold text-xs cursor-pointer">Snap Photo</button>
+        <button type="button" onclick="closeCameraModal()" class="px-4 py-2.5 rounded-2xl bg-stone-800 text-white font-bold text-xs cursor-pointer">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "campusmeal_umb_clean_v1";
+
+    function svgDataUri(bg, accent, label) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360"><rect width="600" height="360" fill="${bg}"/><circle cx="300" cy="175" r="95" fill="${accent}" opacity="0.22"/><circle cx="300" cy="175" r="68" fill="#FFFFFF" stroke="${accent}" stroke-width="5"/><text x="300" y="182" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="800" fill="#1B1612">${label}</text><text x="300" y="318" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#475569">CampusMeal · UMB Meruya</text></svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    const SIX_PRESETS = [
+      {
+        id: "indomie",
+        name: "Indomie Goreng Spesial",
+        img: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=800&q=80",
+        fallback: svgDataUri("#FEF3C7", "#D97706", "INDOMIE GORENG")
+      },
+      {
+        id: "nasgor",
+        name: "Nasi Goreng Kampus",
+        img: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80",
+        fallback: svgDataUri("#FFEDD5", "#EA580C", "NASI GORENG")
+      },
+      {
+        id: "geprek",
+        name: "Ayam Geprek Sambal",
+        img: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80",
+        fallback: svgDataUri("#FEE2E2", "#DC2626", "AYAM GEPREK")
+      },
+      {
+        id: "grilled",
+        name: "Grilled Chicken Bowl",
+        img: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=80",
+        fallback: svgDataUri("#DCFCE7", "#16A34A", "GRILLED CHICKEN")
+      },
+      {
+        id: "salad",
+        name: "Fresh Rice & Salad Bowl",
+        img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+        fallback: svgDataUri("#E0F2FE", "#0284C7", "FRESH BOWL")
+      },
+      {
+        id: "snack",
+        name: "Snack & Iced Tea Set",
+        img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+        fallback: svgDataUri("#F3E8FF", "#9333EA", "SNACK & DRINK")
+      }
+    ];
+
+    const DEFAULT_MEALS = [
+      {
+        id: "m-indomie",
+        title: "Indomie Goreng Double Telur & Cabai",
+        price: 12000,
+        status: "ON_SALE",
+        spot: "Kost Meruya Selatan · Near UMB",
+        desc: "Classic fried Indomie with egg, crispy bawang goreng, and fresh chili.",
+        img: SIX_PRESETS[0].img,
+        fallback: SIX_PRESETS[0].fallback
+      },
+      {
+        id: "m-nasgor",
+        title: "Nasi Goreng Rumahan Kampus",
+        price: 14000,
+        status: "ON_SALE",
+        spot: "Jl. Meruya Selatan No. 1 Gate",
+        desc: "Savory homemade fried rice for students between classes.",
+        img: SIX_PRESETS[1].img,
+        fallback: SIX_PRESETS[1].fallback
+      },
+      {
+        id: "m-geprek",
+        title: "Ayam Geprek Sambal Matah",
+        price: 16000,
+        status: "LOW_STOCK",
+        spot: "Meruya Student Residence",
+        desc: "Crispy chicken paired with fragrant sambal matah and warm rice.",
+        img: SIX_PRESETS[2].img,
+        fallback: SIX_PRESETS[2].fallback
+      }
+    ];
+
+    const ROUTE_POINTS = [
+      { x: 95, y: 95, step: "Picked up at Kost / Seller" },
+      { x: 95, y: 175, step: "Joined Jl. Meruya Selatan" },
+      { x: 250, y: 175, step: "Passing Meruya Selatan junction" },
+      { x: 390, y: 175, step: "Heading east along Jl. Meruya Selatan Raya" },
+      { x: 525, y: 175, step: "Approaching Jl. Kembangan Raya" },
+      { x: 595, y: 240, step: "Entering Universitas Mercu Buana zone" },
+      { x: 655, y: 295, step: "Arrived at UMB Drop-off (Jl. Meruya Selatan No. 1)" }
+    ];
+
+    let state = {
+      signedIn: false,
+      user: { name: "Student", nim: "43125010351" },
+      page: "buyer",
+      meals: DEFAULT_MEALS,
+      bag: [],
+      voucher: "NONE",
+      payMethod: "QRIS",
+      publicHandle: "safaritech",
+      selectedPresetIdx: 0,
+      customPhotoData: "",
+      mapPct: 0,
+      mapTimer: null
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) state = { ...state, ...JSON.parse(saved), mapTimer: null };
+    } catch (e) {}
+
+    function persist() {
+      try {
+        const copy = { ...state, mapTimer: null };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+      } catch (e) {}
+    }
+
+    function rp(n) {
+      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function toast(msg) {
+      const box = document.getElementById("toast-box");
+      const el = document.createElement("div");
+      el.className = "pointer-events-auto bg-stone-900 text-white border border-amber-400/40 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function setAuthMode(mode) {
+      const isSignup = mode === "signup";
+      document.getElementById("signup-name-wrap").classList.toggle("hidden", !isSignup);
+      document.getElementById("auth-title").textContent = isSignup ? "Create Student Account" : "Student Sign In";
+      document.getElementById("auth-tab-signin").className = !isSignup
+        ? "py-2 rounded-xl text-xs font-extrabold bg-white text-stone-900 shadow-xs cursor-pointer"
+        : "py-2 rounded-xl text-xs font-bold text-stone-600 cursor-pointer";
+      document.getElementById("auth-tab-signup").className = isSignup
+        ? "py-2 rounded-xl text-xs font-extrabold bg-white text-stone-900 shadow-xs cursor-pointer"
+        : "py-2 rounded-xl text-xs font-bold text-stone-600 cursor-pointer";
+    }
+
+    function continueGoogle() {
+      state.user = { name: "Google Student", nim: document.getElementById("auth-nim").value.trim() || "43125010351" };
+      enterApp("Signed in with Google");
+    }
+
+    function submitAuth(e) {
+      e.preventDefault();
+      const nim = document.getElementById("auth-nim").value.trim() || "43125010351";
+      const fullName = document.getElementById("auth-name").value.trim();
+      state.user = { name: fullName || `NIM ${nim}`, nim };
+      enterApp("Welcome to CampusMeal Share");
+    }
+
+    function enterApp(msg) {
+      state.signedIn = true;
+      persist();
+      document.getElementById("auth-gate").classList.add("hidden");
+      document.getElementById("main-app").classList.remove("hidden");
+      document.getElementById("user-sub").textContent = `${state.user.name} · NIM ${state.user.nim} · Meruya Selatan`;
+      renderSixPresets();
+      updateSellerPreview();
+      renderMeals();
+      renderBagBadge();
+      syncVoucherUI();
+      syncPayUI();
+      openPage(state.page || "buyer");
+      toast(msg);
+    }
+
+    function signOut() {
+      stopMapTimer();
+      state.signedIn = false;
+      persist();
+      document.getElementById("main-app").classList.add("hidden");
+      document.getElementById("auth-gate").classList.remove("hidden");
+    }
+
+    function openPage(p) {
+      state.page = p;
+      persist();
+      ["buyer", "seller", "map", "pay"].forEach((key) => {
+        document.getElementById("page-" + key).classList.toggle("hidden", key !== p);
+      });
+      document.querySelectorAll(".page-tab").forEach((btn) => {
+        const active = btn.dataset.page === p;
+        if (btn.closest("nav")) {
+          btn.className = active
+            ? "page-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-white text-stone-900 shadow-xs cursor-pointer"
+            : "page-tab px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-600 cursor-pointer";
+        } else {
+          btn.className = active
+            ? "page-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-900 text-white cursor-pointer"
+            : "page-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-stone-700 border border-stone-200 cursor-pointer";
+        }
+      });
+      if (p === "seller") renderSellerQuickList();
+      if (p === "map") renderMapPosition();
+    }
+
+    function statusBadge(st) {
+      if (st === "SOLD") return `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-rose-600 text-white">Sold Out</span>`;
+      if (st === "LOW_STOCK") return `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-400 text-stone-950">Low Stock</span>`;
+      return `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-600 text-white">On Sale</span>`;
+    }
+
+    function renderMeals() {
+      const q = (document.getElementById("buyer-search")?.value || "").trim().toLowerCase();
+      const stFilter = document.getElementById("buyer-status-filter")?.value || "ALL";
+      const grid = document.getElementById("buyer-meals-grid");
+      if (!grid) return;
+
+      const list = state.meals.filter((m) => {
+        if (stFilter !== "ALL" && m.status !== stFilter) return false;
+        if (q && !`${m.title} ${m.desc} ${m.spot}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      grid.innerHTML = list.map((m) => {
+        const sold = m.status === "SOLD";
+        const fb = m.fallback || svgDataUri("#FEF3C7", "#D97706", "CAMPUS MEAL");
+        return `
+          <article class="card-hover bg-white rounded-3xl border border-stone-200 overflow-hidden flex flex-col justify-between ${sold ? "opacity-75" : ""}">
+            <div>
+              <div class="relative h-44 bg-stone-200">
+                <img src="${esc(m.img)}" alt="${esc(m.title)}" data-fb="${esc(fb)}" onerror="if(this.src!==this.dataset.fb)this.src=this.dataset.fb;" class="w-full h-full object-cover" />
+                <div class="absolute top-3 left-3">${statusBadge(m.status)}</div>
+                <div class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-stone-950/85 text-white text-xs font-extrabold">${rp(m.price)}</div>
+              </div>
+              <div class="p-4">
+                <h3 class="font-display font-extrabold text-base text-stone-900">${esc(m.title)}</h3>
+                <p class="text-xs text-stone-600 mt-1">${esc(m.desc)}</p>
+                <p class="text-[11px] font-semibold text-stone-500 mt-2">📍 ${esc(m.spot)}</p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <button type="button" ${sold ? "disabled" : ""} onclick="addToBag('${m.id}')" class="w-full py-2.5 rounded-2xl text-xs font-extrabold transition ${sold ? "bg-stone-200 text-stone-500 cursor-not-allowed" : "bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"}">
+                ${sold ? "Sold Out" : "Add to Order Bag"}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderSixPresets() {
+      const box = document.getElementById("six-presets-grid");
+      if (!box) return;
+      box.innerHTML = SIX_PRESETS.map((p, idx) => {
+        const active = !state.customPhotoData && state.selectedPresetIdx === idx;
+        return `
+          <button type="button" onclick="choosePreset(${idx})" class="rounded-2xl overflow-hidden border-2 p-1 bg-white text-left cursor-pointer ${active ? "border-amber-600" : "border-stone-200"}">
+            <img src="${esc(p.img)}" alt="${esc(p.name)}" data-fb="${esc(p.fallback)}" onerror="if(this.src!==this.dataset.fb)this.src=this.dataset.fb;" class="w-full h-16 object-cover rounded-xl" />
+            <span class="block text-[10px] font-extrabold text-stone-800 mt-1 px-1 truncate">${esc(p.name)}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function choosePreset(idx) {
+      state.customPhotoData = "";
+      state.selectedPresetIdx = idx;
+      persist();
+      renderSixPresets();
+      updateSellerPreview();
+    }
+
+    function handleFilePhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.customPhotoData = reader.result;
+        persist();
+        renderSixPresets();
+        updateSellerPreview("Camera / File Photo");
+        toast("Meal photo attached!");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateSellerPreview(customLabel) {
+      const img = document.getElementById("seller-preview-img");
+      const cap = document.getElementById("seller-preview-caption");
+      if (!img || !cap) return;
+      const preset = SIX_PRESETS[state.selectedPresetIdx] || SIX_PRESETS[0];
+      if (state.customPhotoData) {
+        img.src = state.customPhotoData;
+        cap.textContent = "Source: " + (customLabel || "Captured Meal Photo");
+      } else {
+        img.dataset.fb = preset.fallback;
+        img.onerror = function () { if (this.src !== this.dataset.fb) this.src = this.dataset.fb; };
+        img.src = preset.img;
+        cap.textContent = "Preset: " + preset.name;
+      }
+    }
+
+    function publishSellerMeal(e) {
+      e.preventDefault();
+      const title = document.getElementById("seller-title").value.trim();
+      const price = Number(document.getElementById("seller-price").value || 12000);
+      const status = document.getElementById("seller-status").value;
+      const spot = document.getElementById("seller-spot").value.trim();
+      const desc = document.getElementById("seller-desc").value.trim();
+      const preset = SIX_PRESETS[state.selectedPresetIdx] || SIX_PRESETS[0];
+
+      state.meals.unshift({
+        id: "meal-" + Date.now(),
+        title,
+        price,
+        status,
+        spot,
+        desc,
+        img: state.customPhotoData || preset.img,
+        fallback: preset.fallback
+      });
+      state.customPhotoData = "";
+      persist();
+      renderMeals();
+      renderSellerQuickList();
+      updateSellerPreview();
+      toast(`Published "${title}" to Buyer Page!`);
+    }
+
+    function renderSellerQuickList() {
+      const box = document.getElementById("seller-quick-list");
+      if (!box) return;
+      box.innerHTML = state.meals.map((m) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+          <span class="font-bold truncate">${esc(m.title)}</span>
+          <button type="button" onclick="cycleMealStatus('${m.id}')" class="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-extrabold shrink-0 cursor-pointer">
+            ${m.status === "SOLD" ? "Set On Sale" : "Set Sold Out"}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function cycleMealStatus(id) {
+      const m = state.meals.find((x) => x.id === id);
+      if (!m) return;
+      m.status = m.status === "SOLD" ? "ON_SALE" : "SOLD";
+      persist();
+      renderMeals();
+      renderSellerQuickList();
+      toast(`"${m.title}" status updated.`);
+    }
+
+    // Camera Modal
+    let camStream = null;
+    function openCameraModal() {
+      document.getElementById("camera-modal").classList.remove("hidden");
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+          .then((stream) => {
+            camStream = stream;
+            document.getElementById("cam-video").srcObject = stream;
+          })
+          .catch(() => {
+            toast("Camera permission unavailable; use Gallery / Cam File or presets.");
+          });
+      }
+    }
+
+    function closeCameraModal() {
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
+      }
+      document.getElementById("camera-modal").classList.add("hidden");
+    }
+
+    function captureCameraPhoto() {
+      const video = document.getElementById("cam-video");
+      const canvas = document.getElementById("cam-canvas");
+      if (video && video.videoWidth) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        state.customPhotoData = canvas.toDataURL("image/jpeg", 0.85);
+        persist();
+        renderSixPresets();
+        updateSellerPreview("Camera Snapshot");
+        toast("Camera photo captured!");
+      } else {
+        toast("No live camera stream active; choose a preset or file.");
+      }
+      closeCameraModal();
+    }
+
+    // Bag & Vouchers
+    function addToBag(id) {
+      const m = state.meals.find((x) => x.id === id);
+      if (!m || m.status === "SOLD") return;
+      const found = state.bag.find((b) => b.id === id);
+      if (found) found.qty += 1;
+      else state.bag.push({ id: m.id, title: m.title, price: m.price, qty: 1 });
+      persist();
+      renderBagBadge();
+      toast(`Added "${m.title}" to Order Bag`);
+    }
+
+    function renderBagBadge() {
+      const count = state.bag.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("bag-count").textContent = count;
+    }
+
+    function openBag() {
+      syncVoucherUI();
+      renderBag();
+      document.getElementById("bag-drawer").classList.remove("hidden");
+    }
+
+    function closeBag() {
+      document.getElementById("bag-drawer").classList.add("hidden");
+    }
+
+    function setVoucher(code) {
+      state.voucher = code;
+      persist();
+      syncVoucherUI();
+      renderBag();
+    }
+
+    function applyVoucherAndNotify(code) {
+      setVoucher(code);
+      toast(`Voucher ${code} applied!`);
+    }
+
+    function syncVoucherUI() {
+      const a = document.getElementById("buyer-voucher-select");
+      const b = document.getElementById("bag-voucher-select");
+      if (a) a.value = state.voucher;
+      if (b) b.value = state.voucher;
+    }
+
+    function renderBag() {
+      const list = document.getElementById("bag-items");
+      if (!list) return;
+      if (!state.bag.length) {
+        list.innerHTML = `<p class="text-xs text-stone-500 text-center py-8">Your bag is empty.</p>`;
+      } else {
+        list.innerHTML = state.bag.map((item, idx) => `
+          <div class="bg-white rounded-2xl p-3 border border-stone-200 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <p class="font-extrabold">${esc(item.title)}</p>
+              <p class="text-amber-700 font-bold">${rp(item.price)} × ${item.qty}</p>
+            </div>
+            <button type="button" onclick="removeBagItem(${idx})" class="px-2.5 py-1 rounded-lg bg-stone-100 font-bold cursor-pointer">Remove</button>
+          </div>
+        `).join("");
+      }
+
+      const subtotal = state.bag.reduce((s, i) => s + i.price * i.qty, 0);
+      const deliv = state.bag.length ? Number(document.getElementById("bag-delivery-select")?.value || 0) : 0;
+      let disc = 0;
+      if (state.bag.length) {
+        if (state.voucher === "UMBHEMAT3" && subtotal >= 10000) disc = 3000;
+        if (state.voucher === "SARAPAN5" && subtotal >= 12000) disc = 5000;
+        if (state.voucher === "ONGKIR4" && deliv > 0) disc = Math.min(4000, deliv);
+      }
+      const total = Math.max(0, subtotal + deliv - disc);
+      document.getElementById("bag-sub").textContent = rp(subtotal);
+      document.getElementById("bag-disc").textContent = "- " + rp(disc);
+      document.getElementById("bag-deliv").textContent = rp(deliv);
+      document.getElementById("bag-total").textContent = rp(total);
+    }
+
+    function removeBagItem(idx) {
+      state.bag.splice(idx, 1);
+      persist();
+      renderBagBadge();
+      renderBag();
+    }
+
+    function confirmOrder() {
+      if (!state.bag.length) {
+        toast("Add a meal first.");
+        return;
+      }
+      state.bag = [];
+      state.mapPct = 15;
+      persist();
+      renderBagBadge();
+      renderBag();
+      closeBag();
+      openPage("map");
+      startForwardMap();
+      toast(`Order confirmed via ${state.payMethod}! Rider heading forward.`);
+    }
+
+    function pickPayMethod(pm) {
+      state.payMethod = pm;
+      persist();
+      syncPayUI();
+    }
+
+    function savePublicHandle(val) {
+      state.publicHandle = val.trim() || "safaritech";
+      persist();
+      syncPayUI();
+    }
+
+    function syncPayUI() {
+      document.querySelectorAll(".pm-btn").forEach((b) => {
+        const active = b.dataset.pm === state.payMethod;
+        b.className = active
+          ? "pm-btn p-3 rounded-xl border-2 border-blue-700 bg-blue-50 text-xs font-extrabold text-stone-900 cursor-pointer"
+          : "pm-btn p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 cursor-pointer";
+      });
+      const lbl = document.getElementById("selected-pm-label");
+      const hLbl = document.getElementById("selected-handle-label");
+      const hInp = document.getElementById("public-pay-handle");
+      if (lbl) lbl.textContent = state.payMethod;
+      if (hLbl) hLbl.textContent = state.publicHandle;
+      if (hInp && document.activeElement !== hInp) hInp.value = state.publicHandle;
+    }
+
+    // Forward-Only Live Map
+    function renderMapPosition() {
+      const pct = Math.min(100, Math.max(0, state.mapPct));
+      const idx = Math.min(ROUTE_POINTS.length - 1, Math.floor((pct / 100) * (ROUTE_POINTS.length - 1)));
+      const pt = ROUTE_POINTS[idx];
+      const marker = document.getElementById("rider-marker");
+      if (marker) marker.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
+      const pLbl = document.getElementById("map-progress-label");
+      const eLbl = document.getElementById("map-eta-label");
+      if (pLbl) pLbl.textContent = `Progress: ${pct}% · ${pt.step}`;
+      if (eLbl) eLbl.textContent = pct >= 100 ? "Arrived at Universitas Mercu Buana" : `Estimated Arrival: ~${Math.max(1, Math.ceil((100 - pct) / 10))} mins`;
+    }
+
+    function stepMapForward() {
+      if (state.mapPct >= 100) {
+        stopMapTimer();
+        renderMapPosition();
+        return;
+      }
+      state.mapPct = Math.min(100, state.mapPct + 15);
+      persist();
+      renderMapPosition();
+      if (state.mapPct >= 100) stopMapTimer();
+    }
+
+    function resetMapForward() {
+      stopMapTimer();
+      state.mapPct = 0;
+      persist();
+      renderMapPosition();
+    }
+
+    function startForwardMap() {
+      stopMapTimer();
+      const btn = document.getElementById("map-play-btn");
+      if (btn) btn.textContent = "Pause Ride";
+      state.mapTimer = setInterval(() => {
+        if (state.mapPct >= 100) {
+          stopMapTimer();
+          return;
+        }
+        state.mapPct = Math.min(100, state.mapPct + 10);
+        persist();
+        renderMapPosition();
+      }, 1200);
+    }
+
+    function stopMapTimer() {
+      if (state.mapTimer) {
+        clearInterval(state.mapTimer);
+        state.mapTimer = null;
+      }
+      const btn = document.getElementById("map-play-btn");
+      if (btn) btn.textContent = "Start Forward Ride";
+    }
+
+    function toggleMapPlay() {
+      if (state.mapTimer) stopMapTimer();
+      else {
+        if (state.mapPct >= 100) state.mapPct = 0;
+        startForwardMap();
+      }
+    }
+
+    if (state.signedIn) {
+      document.getElementById("auth-gate").classList.add("hidden");
+      document.getElementById("main-app").classList.remove("hidden");
+      document.getElementById("user-sub").textContent = `${state.user.name} · NIM ${state.user.nim} · Meruya Selatan`;
+      renderSixPresets();
+      updateSellerPreview();
+      renderMeals();
+      renderBagBadge();
+      syncVoucherUI();
+      syncPayUI();
+      openPage(state.page || "buyer");
+    }
+  </script>
+</body>
+</html>
