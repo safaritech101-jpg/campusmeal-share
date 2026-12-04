@@ -28,8 +28,18 @@ jobs:
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+      - name: Ensure gradlew wrapper exists
+        run: |
+          if [ ! -f gradlew ]; then
+            if command -v gradle >/dev/null 2>&1; then
+              gradle wrapper --gradle-version 8.7 --no-daemon
+            else
+              curl -sSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+              unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
+              /tmp/gradle-dist/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --no-daemon
+            fi
+          fi
+          chmod +x gradlew
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --no-daemon
