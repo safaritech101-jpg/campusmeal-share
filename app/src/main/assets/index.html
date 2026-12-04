@@ -1554,5 +1554,267 @@
 })();
 </script>
 
+
+<style id="cms-auth-and-ai-fix-style">
+  #auth-gate, #auth-gate > div, #auth-gate form {
+    width: 100% !important;
+    max-width: 480px !important;
+    box-sizing: border-box !important;
+  }
+  #auth-gate {
+    min-height: 100vh !important;
+    padding: 20px 16px 130px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #auth-gate * {
+    max-width: 100% !important;
+    word-break: break-word !important;
+  }
+</style>
+<script id="cms-openrouter-and-auth-fix">
+(function () {
+  const OR_KEY_STORAGE = "cms_openrouter_api_key_v1";
+  const OR_MODEL_STORAGE = "cms_openrouter_model_v1";
+  const USER_KEY_STORAGE = "cms_student_account_v1";
+
+  function getOrKey() {
+    try { return (localStorage.getItem(OR_KEY_STORAGE) || "").trim(); } catch { return ""; }
+  }
+  function setOrKey(k) {
+    try { localStorage.setItem(OR_KEY_STORAGE, (k || "").trim()); } catch {}
+  }
+  function getOrModel() {
+    try { return (localStorage.getItem(OR_MODEL_STORAGE) || "openrouter/free").trim() || "openrouter/free"; }
+    catch { return "openrouter/free"; }
+  }
+  function setOrModel(m) {
+    try { localStorage.setItem(OR_MODEL_STORAGE, (m || "openrouter/free").trim() || "openrouter/free"); }
+    catch {}
+  }
+
+  function enterMainApp(nimVal, nameVal) {
+    const cleanNim = (nimVal || "43125010351").trim();
+    const cleanName = (nameVal || "Mahasiswa UMB").trim();
+    try {
+      localStorage.setItem(USER_KEY_STORAGE, JSON.stringify({ nim: cleanNim, name: cleanName, signedIn: true }));
+    } catch {}
+
+    const authGate = document.getElementById("auth-gate");
+    const mainApp = document.getElementById("main-app");
+    if (authGate) {
+      authGate.classList.add("hidden");
+      authGate.style.display = "none";
+    }
+    if (mainApp) {
+      mainApp.classList.remove("hidden");
+      mainApp.style.display = "block";
+    }
+    const sub = document.getElementById("user-sub");
+    if (sub) sub.textContent = `${cleanName} · NIM ${cleanNim} · Meruya Selatan`;
+    if (typeof window.renderMeals === "function") window.renderMeals();
+    if (typeof window.renderBagBadge === "function") window.renderBagBadge();
+    if (typeof window.openPage === "function") window.openPage("buyer");
+    if (window.__cmsNotify) {
+      window.__cmsNotify("Signed In", `Welcome ${cleanName} (NIM ${cleanNim}) — CampusMeal Share active.`);
+    }
+  }
+
+  function wireAuthButtons() {
+    const authGate = document.getElementById("auth-gate");
+    if (!authGate) return;
+
+    // Ensure Sign In / Register mode toggle and submit buttons never sit dead
+    const buttons = Array.from(authGate.querySelectorAll("button, a"));
+    buttons.forEach(btn => {
+      if (btn.dataset.cmsAuthWired === "1") return;
+      btn.dataset.cmsAuthWired = "1";
+      const label = (btn.textContent || "").trim().toLowerCase();
+
+      btn.addEventListener("click", (e) => {
+        const nimInput = authGate.querySelector('input[type="text"], input[name*="nim" i], input[id*="nim" i]');
+        const nameInput = authGate.querySelector('input[name*="name" i], input[id*="name" i], input[placeholder*="name" i]');
+        const nimVal = nimInput ? nimInput.value : "43125010351";
+        const nameVal = nameInput ? nameInput.value : "Mahasiswa UMB";
+
+        if (label.includes("register")) {
+          const heading = authGate.querySelector("h1, h2");
+          if (heading && /sign in/i.test(heading.textContent || "")) {
+            heading.textContent = "Student Register (NIM)";
+          }
+          if (window.__cmsNotify) {
+            window.__cmsNotify("Register Mode", "Fill your NIM & details and tap Enter / Submit to register.");
+          }
+          return;
+        }
+
+        if (label.includes("sign in")) {
+          const heading = authGate.querySelector("h1, h2");
+          if (heading && /register/i.test(heading.textContent || "")) {
+            heading.textContent = "Student Sign In";
+          }
+          return;
+        }
+
+        if (label.includes("google") || label.includes("enter") || label.includes("submit") || label.includes("login")) {
+          e.preventDefault();
+          enterMainApp(nimVal, nameVal);
+        }
+      }, true);
+    });
+
+    const forms = Array.from(authGate.querySelectorAll("form"));
+    forms.forEach(f => {
+      if (f.dataset.cmsFormWired === "1") return;
+      f.dataset.cmsFormWired = "1";
+      f.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nimInput = f.querySelector('input[type="text"], input[name*="nim" i], input[id*="nim" i]');
+        enterMainApp(nimInput ? nimInput.value : "43125010351", "Mahasiswa UMB");
+      }, true);
+    });
+
+    // Add a clear fallback quick-enter button inside auth-gate if not already present
+    if (!document.getElementById("cms-quick-student-enter")) {
+      const quickBtn = document.createElement("button");
+      quickBtn.id = "cms-quick-student-enter";
+      quickBtn.type = "button";
+      quickBtn.textContent = "Continue as UMB Student (Instant Access)";
+      quickBtn.style.cssText = "margin-top:10px;width:100%;padding:11px 14px;border-radius:12px;border:none;background:#d97706;color:#fff;font-size:13px;font-weight:800;cursor:pointer;";
+      quickBtn.addEventListener("click", () => {
+        const nimInput = authGate.querySelector('input[type="text"], input[name*="nim" i], input[id*="nim" i]');
+        enterMainApp(nimInput ? nimInput.value : "43125010351", "Mahasiswa Mercu Buana");
+      });
+      authGate.appendChild(quickBtn);
+    }
+  }
+
+  async function askRealOpenRouter(promptText) {
+    const apiKey = getOrKey();
+    const model = getOrModel();
+    if (!apiKey) {
+      return "Please enter and save your OpenRouter API key in the key box above first so I can connect live to OpenRouter.";
+    }
+
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://campusmeal.mercubuana.ac.id",
+        "X-Title": "CampusMeal Share UMB"
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          {
+            role: "system",
+            content: "You are CampusMeal Share's helpful support AI assistant for Universitas Mercu Buana students around Meruya Selatan, West Jakarta. Keep answers clear, friendly, and practical."
+          },
+          { role: "user", content: promptText }
+        ]
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data?.error?.message || ("HTTP " + res.status);
+      throw new Error(msg);
+    }
+    const reply = data?.choices?.[0]?.message?.content;
+    return typeof reply === "string" && reply.trim()
+      ? reply.trim()
+      : JSON.stringify(reply || "No text returned from OpenRouter.");
+  }
+
+  function injectOpenRouterControlsIntoSupport() {
+    const win = document.getElementById("cms-support-win");
+    if (win && !document.getElementById("cms-or-key-bar")) {
+      const keyBar = document.createElement("div");
+      keyBar.id = "cms-or-key-bar";
+      keyBar.style.cssText = "padding:8px 10px;background:#fff7ed;border-bottom:1px solid #fed7aa;display:grid;gap:6px;font-size:11px;";
+      keyBar.innerHTML = `
+        <div style="display:flex;gap:6px;">
+          <input id="cms-or-key-input" type="password" value="${getOrKey().replace(/"/g, "&quot;")}" placeholder="Paste OpenRouter API key (sk-or-v1-...)" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid #fdba74;background:#fff;font-size:11px;" />
+          <button id="cms-or-save-btn" type="button" style="padding:6px 10px;border-radius:8px;border:none;background:#15803d;color:#fff;font-weight:800;cursor:pointer;">Save Key</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span style="color:#7c2d12;font-weight:700;">Model:</span>
+          <input id="cms-or-model-input" type="text" value="${getOrModel().replace(/"/g, "&quot;")}" style="flex:1;padding:4px 7px;border-radius:7px;border:1px solid #fdba74;background:#fff;font-size:11px;" />
+        </div>
+      `;
+      const header = win.firstElementChild;
+      if (header && header.nextSibling) {
+        win.insertBefore(keyBar, header.nextSibling);
+      }
+      document.getElementById("cms-or-save-btn").addEventListener("click", () => {
+        setOrKey(document.getElementById("cms-or-key-input").value);
+        setOrModel(document.getElementById("cms-or-model-input").value);
+        if (window.__cmsNotify) {
+          window.__cmsNotify("OpenRouter Key Saved", "Live OpenRouter AI agent is configured.");
+        }
+      });
+    }
+
+    // Override floating Support AI send button to use real OpenRouter API
+    const sendBtn = document.getElementById("cms-support-send");
+    const qInp = document.getElementById("cms-support-q");
+    const logEl = document.getElementById("cms-support-log");
+    if (sendBtn && qInp && logEl && sendBtn.dataset.cmsOrWired !== "1") {
+      sendBtn.dataset.cmsOrWired = "1";
+      const handler = async () => {
+        const q = (qInp.value || "").trim();
+        if (!q) return;
+        qInp.value = "";
+        const safeQ = q.replace(/[<>&]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
+        logEl.innerHTML += `<div style="padding:6px 9px;background:#ffedd5;border-radius:9px;margin-bottom:5px;text-align:right;"><strong>You:</strong> ${safeQ}</div>`;
+        const pendingId = "cms-or-pending-" + Date.now();
+        logEl.innerHTML += `<div id="${pendingId}" style="padding:6px 9px;background:#fff;border:1px solid #e7e5e4;border-radius:9px;margin-bottom:5px;color:#78716c;"><strong>AI Agent:</strong> Thinking via OpenRouter...</div>`;
+        logEl.scrollTop = logEl.scrollHeight;
+
+        try {
+          const reply = await askRealOpenRouter(q);
+          const safeR = reply.replace(/[<>&]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
+          const pEl = document.getElementById(pendingId);
+          if (pEl) {
+            pEl.style.color = "#1c1917";
+            pEl.innerHTML = `<strong>AI Agent:</strong> ${safeR}`;
+          }
+        } catch (err) {
+          const safeErr = String(err?.message || err).replace(/[<>&]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;" }[c]));
+          const pEl = document.getElementById(pendingId);
+          if (pEl) {
+            pEl.style.color = "#b91c1c";
+            pEl.innerHTML = `<strong>AI Agent Error:</strong> ${safeErr}`;
+          }
+        }
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+      sendBtn.addEventListener("click", handler, true);
+      qInp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handler();
+        }
+      }, true);
+    }
+  }
+
+  function runFixes() {
+    wireAuthButtons();
+    injectOpenRouterControlsIntoSupport();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runFixes);
+  } else {
+    runFixes();
+  }
+  setInterval(runFixes, 1200);
+})();
+</script>
+
 </body>
 </html>
